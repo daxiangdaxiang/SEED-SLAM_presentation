@@ -7,9 +7,11 @@ let pending;
 async function decode(){
  const res=await fetch('campus.bin');
  if(!res.ok)throw Error('校园数据暂时无法读取');
- const buffer=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const packed=await res.arrayBuffer();
+ const buffer=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const size=new DataView(buffer).getUint32(0,true);
  const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)));
+ if(crypto.subtle)data.digest=new Uint8Array(await crypto.subtle.digest('SHA-256',packed),0,8);
  const raw=new DataView(buffer,4+size);
  let cursor=0;
  data.tracks.forEach(track=>track.forEach(frame=>{
@@ -88,10 +90,7 @@ function panorama(data,canvas,mini=false){
  const {tracks,names,events,attempts}=data;
  const state={time:data.end,active:names.map(()=>true),points:true,graphs:false,loops:!mini,follow:-1};
  const timeline=tracks.flatMap((t,r)=>t.map((frame,k)=>({frame,r,k}))).sort((a,b)=>a.frame[0]-b.frame[0]);
- const pixel=Array.from({length:32},(_,i)=>{
-  const u= Math.max(0,Math.min(1,(i-2)/20)), k=1-u;
-  return (255<<24)|((Math.round(99+143*k))<<16)|(Math.round(70+164*k)<<8)|Math.round(42+185*k);
- });
+ const pixel=zLut;
  let raster;
  const viewport=init(canvas,({ctx,w,h,d,model,cam})=>{
   const {time,active,follow}=state;
@@ -113,7 +112,7 @@ function panorama(data,canvas,mini=false){
     for(let j=0;j<pts.length;j+=3){
      const x=pts[j],y=pts[j+1],z=pts[j+2],u=Math.floor(ox+a*x+b*y),v=Math.floor(oy+c*x+f*y+g*z);
      if(u<0||v<0||u>=W-rad||v>=H-rad)continue;
-     const val=pixel[Math.max(0,Math.min(31,Math.floor((z+1.1)*3.2)))];
+     const val=pixel[Math.max(0,Math.min(11,Math.floor(z+1.35)))];
      for(let l=0;l<rad;l++)for(let m=0;m<rad;m++){
       const pos=u+m+(v+l)*W;if((val>>>0)<out[pos])out[pos]=val;
      }
@@ -336,5 +335,244 @@ function optimize(data,canvas,select,render){
  select.onchange=()=>{id=+select.value;view.reset();update(progress)};
  return {...view,update,end:steps.length-1};
 }
-return {optimize,load,panorama,robotControls,stageControls,clock,colors,stages};
+// Display samples use exactly the native node order of each archived graph.
+let layerPromise;
+function layers(){return layerPromise??=readLayers()}
+async function readLayers(){
+ const [data,res]=await Promise.all([load(),fetch('levels.bin')]);
+ if(!res.ok)throw Error('实例采样暂时无法读取');
+ const buffer=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const view=new DataView(buffer);
+ const fail=()=>{throw Error('地图和实例版本不一致，请刷新页面')};
+ if(view.getUint32(0)!==0x534c4d31)fail();
+ if(data.digest&&data.digest.some((b,i)=>b!==view.getUint8(4+i)))fail();
+ let p=12;
+ function read(){const n=view.getUint16(p,true);p+=2;return n}
+ for(const track of data.tracks)track.forEach((frame,k)=>{
+  if(frame[5]<0)return;
+  if(read()!==k||read()!==frame[6].length)fail();
+  frame.masks=frame[6].map(center=>{
+   const count=read(),xyz=new Float32Array(3*read());
+   for(let j=0;j<xyz.length;j++,p+=2)xyz[j]=center[j%3]+view.getInt16(p,true)/50;
+   return {count,xyz};
+  });
+ });
+ if(p!==view.byteLength)fail();
+ return data;
+}
+const ink=['#246dc5','#1e9c8f','#e18752','#7769b5','#bf6078','#419bb4','#c99c47','#578e78','#4358a3','#1692a4'];
+const heightScale=['#cfdfec','#b9d6e3','#99c8d9','#78b9cf','#51abc6','#389cbc','#238cb2','#337ba1','#396889','#315777','#ae916b','#d7925e'];
+function rgb(hex){return Number.parseInt(hex.replace(/#(..)(..)(..)/,'ff$3$2$1'),16)>>>0}
+const zLut=heightScale.map(rgb);
+function nodesFor(frame,r,k,local=false){
+ const origin=local?[0,0,0]:frame.slice(1,4);
+ return frame[6].map((center,i)=>{
+  const pt=center.map((v,j)=>v+origin[j]),color=ink[(i*7+k*3+r)%ink.length];
+  return {r,k,pt,origin,color,packed:rgb(color),i,...frame.masks[i]};
+ });
+}
+// Links are a sparse view of within-frame geometry, never new loop closures.
+function drawGraph(ctx,P,nodes,radius,selected,pick){
+ const coords=nodes.map(n=>P(...n.pt));
+ for(let i=0;i<nodes.length;i++){
+  const [x,y,z]=nodes[i].pt;
+  const adjacent=nodes.map(({pt:[u,v,t]},j)=>[j,(x-u)**2+(y-v)**2+(z-t)**2])
+   .filter(([j,d])=>j!==i&&d<35**2).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  for(const [j] of adjacent){
+   const highlight=nodes[i]===selected||nodes[j]===selected;
+   line(ctx,coords[i],coords[j],highlight?'#13243e':'#4a688b77',highlight?2:.85);
+  }
+ }
+ nodes.forEach((n,i)=>{
+  dot(ctx,...coords[i],radius,n.color,'#ffffffe5');pick?.push([...coords[i],n]);
+ });
+}
+function hierarchy(data,canvas){
+ const state={active:data.names.map(()=>true)};
+ const raw=[],graphs=[],local=[];
+ data.tracks.forEach((track,r)=>{
+  track.forEach((f,k)=>{
+   raw.push({r,xyz:f.xyz});
+   if(f.masks)graphs.push({r,k,nodes:nodesFor(f,r,k),pos:f.slice(1,4)});
+  });
+  const side=data.cases.flatMap(c=>c.sides).find(d=>d.n===r);
+  const xyz=[],pts=side.centers.map(()=>[]);
+  for(let j=0;j<side.cloud.length;j+=4){
+   const p=side.cloud.slice(j,j+3).map(x=>x*.01);
+   xyz.push(...p);
+   const slot=side.cloud[j+3];
+   if(slot>=0)pts[slot].push(...p);
+  }
+  const f=data.tracks[r][side.key],nodes=nodesFor({...f,6:side.centers},r,side.key,true);
+  nodes.forEach((n,i)=>n.xyz=pts[i]);
+  local.push({r,k:side.key,nodes,xyz});
+  $('region').add(new Option(data.names[r]+' · 帧 '+side.key,r));
+ });
+ let mode=0,region=-1,picks=[],selected,raster,start;
+ const labels=['','实测点云','几何实例','场景图'];
+ const guide=['点选节点可追溯原始实例。拖动旋转，右键平移，滚轮缩放。','颜色随高度变化。选择单帧查看原始观测。','同帧异色表示不同实例，跨帧颜色不代表身份。','连线表示同一帧内的邻近关系。点击节点查看实例。'];
+ function caption(){
+  $('layerCaption').textContent=selected?data.names[selected.r]+' · 帧 '+selected.k+' · 本帧第 '+(selected.i+1)+' 个实例 · '+selected.count.toLocaleString()+' 个实测点。再点空白取消。':guide[mode];
+ }
+ const camera=init(canvas,({ctx,model,w,h,d,cam})=>{
+  const stack=mode===0,single=region>=0,active=r=>single?r===region:state.active[r];
+  const target=single?[0,0,0]:[60,370,1],height=stack?h*.325:h;
+  const scale=Math.min(w/(single?86:944),height/((single?77:470)*Math.cos(cam.tilt)+(single?12:45)));
+  const proj=i=>model(target,scale,w*.5,stack?h*(.51+(2-i)*.323):h*.51);
+  const W=canvas.width,H=canvas.height;
+  if(!raster||raster.width!==W||raster.height!==H)raster=ctx.createImageData(W,H);
+  const pixels=new Uint32Array(raster.data.buffer);
+  pixels.fill(0xffffffff);
+  const frames=single?[local[region]]:graphs.filter(g=>active(g.r));
+  const P=proj(1),Q=proj(2),R=proj(3);
+  function painter(T,diameter){
+   const [a,b,c,e,g]=T.m.map(n=>n*d),ox=T.ox*d,oy=T.oy*d;
+   const radius=Math.max(1,Math.round(d*diameter));
+   return (xyz,origin,color)=>{
+    const dx=origin?.[0]||0,dy=origin?.[1]||0,dz=origin?.[2]||0;
+    for(let j=0;j<xyz.length;j+=3){
+     const x=xyz[j]+dx,y=xyz[j+1]+dy,z=xyz[j+2]+dz;
+     const u=Math.floor(ox+a*x+b*y),v=Math.floor(oy+c*x+e*y+g*z);
+     if(u<0||v<0||u>=W-radius||v>=H-radius)continue;
+     const val=color||zLut[Math.max(0,Math.min(11,Math.floor(z+1.35)))];
+     for(let t=0;t<radius;t++)for(let m=0;m<radius;m++){
+      const pos=u+m+(v+t)*W;
+      if(color||val<pixels[pos])pixels[pos]=val;
+     }
+    }
+   };
+  }
+  const size=single?Math.min(3,Math.max(1.5,P.k*.24)):Math.min(2,Math.max(.8,P.k*.7));
+  if(!mode||mode===1){
+   const paint=painter(P,size);
+   for(const f of (single?frames:raw))if(active(f.r))paint(f.xyz);
+  }
+  if(!mode||mode===2){
+   const paint=painter(Q,single?size+.45:size+.2);
+   for(const f of frames)for(const n of f.nodes)paint(n.xyz,n.origin,n.packed);
+  }
+  ctx.putImageData(raster,0,0);
+  if(!single&&(!mode||mode===1)){
+   ctx.lineJoin='round';
+   data.tracks.forEach((track,r)=>{
+    if(!active(r))return;
+    ctx.beginPath();for(const f of track)ctx.lineTo(...P(...f.slice(1,4)));
+    ctx.strokeStyle='#ffffffbe';ctx.lineWidth=3.7;ctx.stroke();
+    ctx.strokeStyle=colors[r];ctx.lineWidth=1.9;ctx.stroke();
+   });
+  }
+  picks=[];
+  if(!mode||mode===3){
+   const cells=new Set(),leaders=new Set(),clusters=[];
+   for(const f of frames){
+    const spacing=Math.max(8,Math.min(42,28/R.k));
+    const cell=single?0:f.pos.slice(0,2).map(x=>Math.round(x/spacing)).join(',');
+    if(cells.has(cell))continue;
+    cells.add(cell);
+    const group=[];
+    for(const n of [...f.nodes].sort((a,b)=>b.count-a.count)){
+     if(single||group.every(m=>Math.hypot(m.pt[0]-n.pt[0],m.pt[1]-n.pt[1])>spacing*.27))group.push(n);
+     if(!single&&group.length>=6)break;
+    }
+    clusters.push(group);
+    if(!stack||selected||!group.length)continue;
+    const pt=group[0].pt,bucket=Math.floor(R(...pt)[0]/(w/8));
+    if(leaders.has(bucket))continue;
+    leaders.add(bucket);ctx.setLineDash([3,5]);line(ctx,P(...pt),R(...pt),'#6e87a388');ctx.setLineDash([]);
+   }
+   for(const group of clusters)drawGraph(ctx,R,group,single?4:Math.min(4,2.15+.6*R.k),selected,picks);
+  }else if(mode===2){
+   for(const f of frames)for(const n of f.nodes)picks.push([...Q(...n.pt),n]);
+  }
+  if(selected){
+   const n=selected;
+   if(stack){ctx.setLineDash([5,3]);line(ctx,P(...n.pt),R(...n.pt),'#25354a',1.5);ctx.setLineDash([])}
+   for(const i of stack?[1,2,3]:[mode]){
+    const T=proj(i),[u,v]=T(...n.pt);
+    if(i!==3){
+     for(let j=0;j<n.xyz.length;j+=3){
+      const p=T(...n.origin.map((x,k)=>x+n.xyz[j+k]));dot(ctx,...p,2,n.color);
+     }
+    }
+    dot(ctx,u,v,9,'#ffffff33','#152942');
+   }
+  }
+  if(stack)for(const i of [1,2,3])title(ctx,labels[i],36,(3-i)*height+18,'#354c62');
+ });
+ function reset(){
+  camera.reset();Object.assign(camera.cam,{angle:region<0?-1.2:-.35,tilt:mode===0?(region<0?1.21:1.28):.65});
+  selected=null;caption();
+ }
+ function change(){selected=null;caption();camera.request()}
+ $('region').onchange=()=>{
+  region=+$('region').value;$('robots').hidden=region>=0;reset();
+ };
+ const buttons=Array.from($('layerMode').children);
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach((el,j)=>el.setAttribute('aria-pressed',j===i));mode=i;reset();
+ });
+ buttons[0].click();
+ canvas.ondblclick=reset;
+ canvas.addEventListener('pointerdown',e=>{start=e.button===0?[e.clientX,e.clientY]:null});
+ canvas.addEventListener('pointerup',e=>{
+  if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;
+  selected=null;let best=13;
+  for(const [x,y,n] of picks){
+   const dist=Math.hypot(e.offsetX-x,e.offsetY-y);
+   if(dist<best){best=dist;selected=n}
+  }
+  caption();camera.request();
+ });
+ $('homeMap').onclick=reset;
+ function expand(){const open=$('atlas').classList.toggle('large');$('atlasExpand').textContent=open?'还原':'放大'}
+ $('atlasExpand').onclick=expand;
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('atlas').classList.contains('large'))expand()});
+ $('mapHint').hidden=true;
+ return {state,reset,change,request:camera.request};
+}
+function ranking(data,canvas){
+ let pair,step=0,index=0;
+ const viewport=init(canvas,({ctx,w,h,model})=>{
+  if(!pair)return;
+  const rows=[pair.sides[pair.query],pair.sides[1-pair.query]];
+  line(ctx,[w/2,20],[w/2,h-10],'#e8e8ed');
+  rows.forEach(({n:r,key},side)=>{
+   const k=side?pair.top[index]:key,f=data.tracks[r][k];
+   const nodes=nodesFor(f,r,k,true);
+   const P=model([0,0,1],Math.min(w*.5,h)/80,(side+.5)*w*.5,h*.52);
+   ctx.save();ctx.beginPath();ctx.rect(side*w/2,0,w/2,h);ctx.clip();
+   const size=Math.min(4,Math.max(1.65,P.k*.5));
+   for(const n of nodes){
+    ctx.fillStyle=n.color+(step?'58':'df');
+    for(let j=0;j<n.xyz.length;j+=3)ctx.fillRect(...P(...n.xyz.subarray(j,j+3)),size,size);
+   }
+   if(step)drawGraph(ctx,P,nodes,3.3);
+   title(ctx,(side?'候选':'新图')+' · '+data.names[r]+' / '+k,(side+.5)*w*.5,18,colors[r]);
+   ctx.restore();
+  });
+ });
+ const steps=Array.from($('rankSteps').children);
+ steps.forEach((b,i)=>b.onclick=()=>{
+  step=i;steps.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));viewport.request();
+ });
+ steps[1].click();
+ function select(i){
+  index=i;
+  Array.from($('rankList').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  $('rankNote').textContent='本例核验的是第 '+pair.rank+' 名。相邻帧可能都来自同一处，不应把其他候选当作误匹配。';
+  $('rankLegend').textContent='两图分别居中，朝向沿用展示底图。实际检索不使用机间位姿。';
+  viewport.request();
+ }
+ return ex=>{
+  pair=ex;
+  const r=pair.sides[1-pair.query].n;
+  $('rankList').replaceChildren(...pair.top.map((k,i)=>{
+   const b=document.createElement('button');
+   b.innerHTML='<b>'+(i+1)+'</b>　'+data.names[r]+' · 帧 '+k+'<span>'+data.tracks[r][k][6].length+' 个实例</span>';
+   b.onclick=()=>select(i);return b;
+  }));
+  select(pair.rank-1);viewport.reset();
+ };
+}
+return {hierarchy,layers,ranking,optimize,load,panorama,robotControls,stageControls,clock,colors,stages};
 })();

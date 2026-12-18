@@ -5,45 +5,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
 <title>SEED-SLAM · 多机器人协同定位与建图</title>
-<link rel="stylesheet" href="presentation.css">
+<link rel="stylesheet" href="presentation.css?v=layers1">
 </head>
 <body>
 <header>
  <a class="brand" href="#overview">SEED-SLAM</a>
  <nav aria-label="研究内容">
-  <a href="#system">系统</a><a href="#landmarks">地标</a><a href="#prediction">几何预测</a>
-  <a href="#method">机间定位</a><a href="#results">实验结果</a><a href="#tests">协同学习</a>
+  <a href="#system">系统框架</a><a href="#prediction">几何预测</a><a href="#landmarks">地标表示</a>
+  <a href="#retrieval">关键帧检索</a><a href="#method">场景图匹配</a><a href="#validation">闭环验证</a>
+  <a href="#results">定位结果</a><a href="#tests">协同学习</a>
  </nav>
  <a class="btn slim" href="campus.html">四机回放</a>
 </header>
 <div class="failure" id="notice" role="alert" hidden></div>
 <main>
  <section class="slide" id="overview">
-  <h1>四个视角，一张校园地图。</h1>
-  <p>机器人从不同方向经过同一地点，凭借地标的形状和布局找到彼此。</p>
-  <div class="row"><a class="btn" href="campus.html?play=1">播放三维回放</a><a class="link" href="#system">了解系统 ›</a></div>
-  <figure>
-   <canvas id="map" aria-label="四机校园实测点云与历史优化轨迹，拖动旋转、右键平移、滚轮缩放"></canvas>
-   <div class="legend" id="robots"></div>
-   <figcaption>实测点云与历史优化轨迹　·　拖动旋转，右键平移，滚轮缩放　 <button class="link" id="homeMap">复位</button></figcaption>
-  </figure>
+  <div class="intro">
+   <article>
+    <div class="kicker">无语义实例场景图 · 多机器人多级 SLAM</div>
+    <h1>换个视角，<br>认出同一处地标。</h1>
+    <p>墙角和立柱不必先有类别标签，也能成为地标。点云保留表面细节，实例概括局部结构，场景图用相对布局区分相似地点。机器人无需交换原始点云，就能从未知相对位姿开始协同定位。</p>
+    <div class="proposal">
+     <span>前端拟研究的核心贡献</span>
+     <h3>去中心化协同自监督<br>跨视角一致性地标学习</h3>
+     <p>机器人在本地持续学习，用独立核验的机间对应补充彼此未见的视角。我们将检验这种协作能否让机器人在新地点认出更多共同地标，提高定位成功率。</p>
+    </div>
+    <div class="row"><a class="btn" href="campus.html?play=1">观看四机回放</a><a class="link" href="#system">查看系统框架 ›</a></div>
+   </article>
+   <figure id="atlas">
+    <div class="line atlasHead"><div class="switch" id="layerMode" role="group" aria-label="地图层级">
+     <button>分层</button><button>点云</button><button>实例</button><button>场景图</button>
+    </div><select id="region" aria-label="展示范围"><option value="-1">校园全景</option></select></div>
+    <canvas id="map" aria-label="校园三维分层地图，点云、实例掩码和场景图沿高度展开。拖动旋转、右键平移、滚轮缩放，点选节点查看对应实例。"></canvas>
+    <div id="mapHint" role="status">正在读取校园四机记录…</div>
+    <div class="line atlasTools"><div class="legend" id="robots"></div>
+     <div class="actions small"><button id="homeMap">复位</button><button id="atlasExpand">放大</button><button class="link" data-dialog="layersInfo">图例</button></div>
+    </div>
+    <figcaption id="layerCaption" aria-live="polite"></figcaption>
+   </figure>
+  </div>
+  <div id="demo" class="guide">
+   <div><h2>从一帧点云到机间定位</h2><button class="link" data-dialog="motivationInfo">为什么不预设物体类别？</button></div>
+   <a href="campus.html?mode=local&step=1"><b>局部实例</b><span>查看四机的实测分割 ›</span></a>
+   <a href="#retrieval"><b>寻找重访地点</b><span>查看对端候选图 ›</span></a>
+   <a href="#validation"><b>核验机间位姿</b><span>追溯一次闭环 ›</span></a>
+   <a href="campus.html?mode=opt"><b>地图优化</b><span>对比历史轨迹更新 ›</span></a>
+  </div>
  </section>
  <section class="slide" id="system" hidden>
-  <div class="head"><h2>从独立观测到共同坐标系</h2>
-   <p>每台机器人先在自己的坐标系中建图。相遇时，双方交换地标和相对运动，原始点云留在本机。</p></div>
-  <div class="flow" id="flow">
-   <button><b>局部建图</b><span>激光扫描与里程计</span></button>
-   <button><b>实例分割</b><span>地面分离与几何分组</span></button>
-   <button><b>地标跟踪</b><span>轮廓中心与神经描述子</span></button>
-   <button><b>场景图检索</b><span>形状与相对空间布局</span></button>
-   <button><b>地标对应</b><span>两张图内的双向互选</span></button>
-   <button><b>求解相对位姿</b><span>KISS-Matcher 与 Open3D</span></button>
-   <button><b>闭环验证</b><span>跨时刻核验与历史恢复</span></button>
-   <button><b>全局优化</b><span>机间约束与位姿图</span></button>
+  <div class="head"><h2>两张局部地图如何建立联系？</h2>
+   <p>每台机器人独立建图，先用场景图寻找重访地点，再用多次观测验证相对位姿。确认的对应还可以为下一次地标学习提供监督。</p></div>
+  <div class="systemKey" aria-label="流程线型"><span>实测定位流程</span><span>可选预测</span><span>拟研究的学习回路</span><span>单独验证的系统模块</span></div>
+  <div class="diagram" id="flow" role="group" aria-label="可点击的系统数据流">
+   <svg viewBox="0 0 1200 474" aria-hidden="true">
+    <defs><marker id="arr0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#667788"/></marker><marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c05b14"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006dd9"/></marker><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#738073"/></marker></defs>
+    <g class="wires">
+     <path d="M184 137H411"/><path d="M584 137H611"/><path d="M784 137H811"/><path d="M984 137H1011"/>
+     <path d="M1098 172V248"/><path d="M1060 320V332Q1060 342 1050 342H737Q727 342 727 332V321"/>
+     <path d="M612 285H585"/><path d="M412 285H385"/><path d="M212 285H185"/>
+    </g>
+    <g class="wires predict"><path d="M98 101V58Q98 46 110 46H211"/><path d="M384 46H486Q498 46 498 58V100"/></g>
+    <g class="wires external"><path d="M98 320V393"/><path d="M184 430H211"/><path d="M384 430H411"/>
+     <path d="M1012 285H985"/><path d="M812 285H785"/>
+    </g>
+    <g class="wires feedback"><path d="M298 320V355Q298 366 310 366H735Q747 366 747 378V393"/>
+     <path d="M910 395V374Q910 360 897 360H812Q798 360 798 346V203Q798 192 784 192H710Q698 192 698 179V172"/>
+    </g>
+    <g class="wireLabels"><text x="298" y="124" text-anchor="middle">实测点始终保留</text>
+     <text x="12" y="222" class="band">机间定位</text><text x="1080" y="219" text-anchor="end">地标图与本机相对运动</text>
+     <text x="440" y="357" class="feedbackLabel">已核验的对应</text><text x="624" y="215" class="feedbackLabel">更新地标编码</text>
+     <text x="116" y="365" class="band">后端</text><text x="420" y="51" class="predictLabel" dy="-16">补全表面</text>
+    </g>
+   </svg>
+   <div class="wireLabel">本机感知</div>
   </div>
-  <article class="note" aria-live="polite"><h3 id="flowTitle"></h3><p id="flowText"></p><a id="flowLink" class="link"></a></article>
-  <div class="line border-note"><span>实验分支可在分割前加入遮挡预测，或在验证后学习地标表示。当前定位对照固定实测输入。</span>
-   <div class="actions"><a class="link" href="#prediction">预测分支 ›</a><button class="link" data-dialog="motivationInfo">研究动机</button></div></div>
+  <article class="note systemNote" aria-live="polite"><div><h3 id="flowTitle"></h3><p id="flowText"></p></div><a id="flowLink" class="link"></a></article>
+  <p class="small systemFoot">点击模块查看输入、输出和实验范围。四机定位回放使用实测点，预测和学习分支未启用。后端尚未与本次前端串联重放。</p>
  </section>
  <section class="slide" id="prediction" data-name="几何预测" hidden>
   <div class="head"><div class="kicker">道路实验 · 可选分支</div><h2>推断视线之外的表面</h2>
@@ -85,6 +122,16 @@
   </div>
   <div class="line small border-note"><span id="maskResult"></span><div class="actions"><button class="link" id="profileOpen" data-dialog="descriptorInfo">查看真实描述子</button><button class="link" data-dialog="predictionInfo">预测贡献</button><button class="link" data-dialog="scaleInfo">尺度选择研究</button></div></div>
  </section>
+ <section class="slide" id="retrieval" hidden>
+  <div class="head"><h2>怎样从历史图中找到重访地点？</h2>
+   <p>新图到达时，先比较地标的形状、周围布局和图内几何关系，再沿两台机器人的里程计轨迹汇总相邻观测。此时还没有机间位姿。</p></div>
+  <div class="line"><div class="switch" id="rankSteps"><button>局部实例</button><button>场景图</button></div><select id="rankCase" aria-label="选择检索案例"></select></div>
+  <div class="rankBoard"><figure><canvas id="rankCloud" aria-label="查询和候选图。两侧独立居中，左键旋转右键平移。"></canvas><figcaption id="rankLegend"></figcaption></figure>
+   <aside><h3>首轮候选</h3><p class="small">按检索顺序排列，点击逐一对照。</p><div id="rankList"></div>
+   <p class="small" id="rankNote"></p><a href="#method" class="link" id="intoMatch">查看已核验图对的匹配 ›</a></aside>
+  </div>
+  <div class="line border-note"><span>图中为当前帧的抽样实例。检索还会使用历史观测。初次最多尝试四张图，必要时追加至多四张。</span><button class="link" data-dialog="fitInfo">如何评分</button></div>
+ </section>
  <section class="slide" id="method" hidden>
   <div class="head"><h2>没有初始位姿，如何对齐两张图？</h2>
    <p>从校园四机的重叠路段选取四次已确认的匹配。切换步骤，查看同一处场景如何从两组独立扫描变成一条机间约束。</p></div>
@@ -98,6 +145,13 @@
    </div>
   </div>
  </section>
+ <section class="slide" id="validation" hidden>
+  <div class="head"><h2>一次匹配何时能成为闭环？</h2><p>一次对齐可能只是几何巧合。两次支持观测必须在双方轨迹上都错开，经本机里程计换算到同一时刻后，还要给出相容的旋转和平移。</p></div>
+  <div class="line"><div id="proofSteps" class="switch"><button>两次观测</button><button>传递到同一时刻</button><button>确认闭环</button></div><select id="proofCase" aria-label="选择闭环案例"></select></div>
+  <div class="split proofBoard"><figure><svg id="proofGraphic" viewBox="0 0 700 326" role="img" aria-label="两条按图号排列的机器人观测序列与两组实际验证记录"></svg><figcaption>圆点是局部图，数字是各自图号。横轴按观测先后排列，间距不代表实际距离。</figcaption></figure>
+  <div><h3 id="proofTitle"></h3><p id="proofText"></p><button id="proofNext" class="btn">下一步</button></div></div>
+  <div class="line border-note"><span id="proofSummary"></span><button class="link" data-dialog="fitInfo">历史路径如何恢复遗漏图对</button></div>
+ </section>
  <section id="results" class="slide" hidden>
   <div class="head"><h2>定位精度如何衡量？</h2>
    <p>在 17 段开发回放中，从实测地标开始，统一用 KISS-Matcher 求解。平移误差小于 1 米、旋转误差小于 5°，两项同时满足才算成功。</p></div>
@@ -110,20 +164,32 @@
   <div class="split">
    <article><h3>同一处结构，不同的可见面</h3><p>机器人靠近一座门廊时，可能只看见一排立柱。从另一侧经过的机器人还能看见连接立柱的墙面。机间定位通过独立观测核验后，这两种视角可以为地标学习提供候选正样本。</p>
     <h3>如何检验协作的贡献</h3><p>固定分割、检索和位姿求解。在相同历史和更新预算下，对比冻结编码、单机学习、参数平均和跨机互监督。用未见地点的正确对应和最终定位验证收益。</p></article>
-   <article class="note"><h3>当前证据</h3><p>只看实例形状容易混淆相似物体。四机数据的离线检查显示，加入邻域布局能找回更多空间上吻合的对应。它还不能证明跨机训练带来了收益。</p>
+   <article class="note"><h3>当前证据</h3><p>只看实例形状容易混淆相似物体。加入周围布局可以改善匹配，但仍有一批正确对应在求解位姿之前就已丢失。协同学习的首要目标是找回这些对应。</p>
     <p>目前的跨区域对照尚未显示稳定提升。校园回放采用固定地标编码，未启用在线更新。</p>
-    <button class="link" data-dialog="probe">查看对应实验</button></article>
+    <button class="link" data-dialog="probe">查看对应实验</button>　<button class="link" data-dialog="cause">哪些遗漏影响定位？</button></article>
   </div>
  </section>
 </main>
 <footer><span>SEED-SLAM　多机器人协同定位与建图</span><div class="actions">
  
- <button data-dialog="dataInfo">数据来源</button><button id="fullscreen">全屏演示</button></div></footer>
+ <a href="#demo">交互索引</a><button data-dialog="dataInfo">数据来源</button><button id="fullscreen">全屏演示</button></div></footer>
+<dialog id="layersInfo"><h3>同一片校园，三个层级</h3>
+ <p><b>实测点云</b>　低处用青蓝，高处逐渐过渡到暖色。彩色轨迹区分机器人。全景以历史优化坐标展示。</p>
+ <p><b>几何实例</b>　从四机的 424 个局部图中复现 49,382 次 TokenGraph3D 实例观测，按掩码抽样。颜色只区分该帧中的实例。不同帧的同一物体可能重复出现，颜色不表示语义类别或跨机身份。</p>
+ <p><b>场景图</b>　节点对应轮廓中心，连线显示同一局部图内的邻近关系。为便于观看，按显示尺度抽稀，每个节点仅绘制少量近邻。竖向虚线联系同一观测的三个层级，层间高度为示意。</p>
+ <p>可切换到单帧检查实例与地标节点的关系。左键旋转，右键平移，滚轮缩放，双击复位。</p>
+ <p class="small">分层可视化参考 <a class="link" href="https://arxiv.org/abs/2304.13487" target="_blank" rel="noopener">Hydra-Multi</a>。此处使用 SEED-SLAM 的类别无关实例和局部场景图。</p>
+</dialog>
 <dialog id="fitInfo"><h3>先检索场景，再求相对位姿</h3>
  <p><b>检索</b>　接收端在 128 维形状编码上，加入 3 米和 12 米尺度的邻域特征、两组距离与相对高度直方图，共 544 维。比较节点相似性与图内边的几何一致性，再结合连续观测重排。先尝试四张图，按需再尝试至多四张。</p>
  <p><b>求解</b>　候选图内按双向归一化分数互选地标。首次、追加和历史图对统一用 KISS-Matcher 对成对中心估计三维刚体变换。局部几何检查后，用 Open3D 按互为近邻的地标中心重新拟合，再次验证。</p>
  <p><b>确认</b>　需要两个时间不同、在两机上都错开的原始匹配。根据本机里程计传递到同一时刻后，检查旋转和两个原点处的平移是否相容。</p>
  <p><b>恢复</b>　对遗漏的图对，组合已有闭环，用两条中间观测错开的路径给出初值，再在原图上重估和核验。恢复结果只回答查询，不能重复作为独立闭环。</p>
+</dialog>
+<dialog id="cause"><h3>筛掉错误对应，还是找回缺失对应？</h3>
+ <p>在 17 段开发数据中，直接给定 315 对近距场景图，跳过检索。KISS-Matcher 首次求解并通过局部核验后，157 对达到平移误差小于 1 米、旋转误差小于 5° 的标准。</p>
+ <p>对其余 158 对做离线归因。用参考位姿找出中心间距小于 0.9 米且互为最近邻的地标对，作为几何参照。只保留原有对应中吻合的部分，可找回 16 对。用全部参照重新求解，还能多找回 64 对。</p>
+ <p>这说明产生新对应有研究价值。几何邻近不能保证物体身份相同，实际机器人也无法使用参考位姿。上述数字只衡量首次求解，不计后续的跨时刻恢复。</p>
 </dialog>
 <dialog id="probe"><h3>同一批候选，改变比较的信息</h3>
  <p id="probeSample"></p><div class="tableWrap"><table id="probeTable"></table></div>
@@ -187,7 +253,7 @@
  
  <p><b>数据范围</b>　KITTI 和 KITTI-360 以互斥扫描模拟双机，NCLT 使用两次重访，校园来自 A2W 和 go2W。KITTI 00 参与了基础投影训练。17 段回放中的 08 只含负例，与前面道路补全实验选取的图对不同。表中不重复合并连续 NCLT 和校园跨次配对。</p>
 </dialog>
-<script src="campus.js"></script>
+<script src="campus.js?v=layers1"></script>
 <script>
 const $ = id => document.getElementById(id);
 // The static export embeds only the selected presentation data.
@@ -552,20 +618,96 @@ function surfaceStudies(data){
  return {render,ready:setScene(1,false)};
 }
 const modules=[
- ['把相邻扫描变成一帧','以本机里程计补偿运动。校园匹配示例用七帧扫描，截取周围 40 米，在每个 20 厘米体素保留第一个实测回波。','campus.html?mode=local','查看局部点云'],
- ['从点到实例','TerraSeg 分离地面，TokenGraph3D 按空间相邻和 Utonia 特征相似性建立连接，从连通分量中得到地标候选。','campus.html?mode=local&step=1','查看校园实例分割'],
- ['同一地标的多次观测','地标用三维凸包重心和 128 维形状编码表示。利用本机运动寻找跨帧互为近邻的中心，合并重复观测，保留历史可见地标。','landmarks','查看编码'],
- ['在局部地图中辨认地点','机器人将地标与邻域特征和相对布局组合，在对端已经到达的历史图中检索候选。此时双方仍不共享地图原点。','retrieval','查看实例图'],
- ['比较图中的地标','先按训练前缀校准的形状与布局相似度打分，再按行列双向归一化。双方都选中对方的地标进入位姿估计。','method','查看候选对应'],
- ['从地标中心恢复旋转和平移','首次、追加及历史图对统一用 KISS-Matcher。经过局部几何检查与跨时刻验证，Open3D 对互为近邻的中心做点到点刚体精化，再由验证器复核。','alignment','播放对齐'],
- ['需要两次相互印证的观测','用里程计把错开时刻的匹配传递到同一时刻，比较旋转与平移。已确认的匹配还可以通过一致路径帮助恢复遗漏图对。','validation','查看验证'],
- ['从机间约束到全局地图','系统设计用次模优化分配闭环任务，双层优化处理物体关联，分布式黎曼优化校正位姿图。这些模块有各自的实验记录，当前四机前端没有与它们串联复跑。','campus.html?mode=opt','查看历史位姿图优化']
+ [0,102,'多帧点云','激光雷达 + 里程计','将最近的激光扫描按本机里程计变换到当前关键帧，保留实测几何。每台机器人只需要自己的局部坐标系。','campus.html?mode=local&step=0','查看实测'],
+ [1,11,'几何预测','可选 · PaSCo','利用预训练模型估计遮挡区表面，区分实测与预测可信度。在独立实验中比较补全对分割和地标描述的影响。四机实测回放保留直通分割的路径。','prediction','比较预测表面','predict'],
+ [2,102,'类别无关分割','TerraSeg + TokenGraph3D','先分离地面，再按邻近点的特征相似度形成几何实例。只依据几何和预训练特征，不限定人工类别。','landmarks','查看实例'],
+ [3,102,'地标表示','轮廓中心 + 形状编码','用轮廓估计几何中心。按局部主轴对齐实例，汇总 Utonia 的多层特征，投影成 128 维单位向量。中心与形状分开传递。','landmarks','查看地标编码'],
+ [4,102,'本机跟踪','融合历史观测','利用本机运动把先前的地标带到当前局部坐标系，更新重复观测的中心和描述子，同时保留部分先前可见的地标。','retrieval','查看局部图'],
+ [5,102,'局部场景图','地标 + 相对布局','用实例作为节点，记录相对距离和高度关系。对端可以重建邻域特征，无需交换原始点云或事先统一原点。','retrieval','查看图结构'],
+ [5,250,'关键帧检索','形状与布局重排','新图到达时，从对端已有图中找出相似地点，利用相邻时刻的证据重排。首轮最多四对，必要时再追加四对。','retrieval','对照首轮候选'],
+ [4,250,'闭环任务分配','系统设计 · 次模优化','在通信和计算资源有限时，选择值得验证的候选和执行机器人。本次前端对照直接处理检索候选，未接入分配器。','retrieval','查看分配前的候选','external'],
+ [3,250,'地标对应','双向互选','在候选图对中，综合形状、两个尺度的邻域特征和相对布局，按行列双向归一化。两端互选的地标中心送入求解器。','method','查看对应'],
+ [2,250,'相对位姿','KISS-Matcher','根据对应的三维地标中心鲁棒估计旋转与平移。首次、追加和历史图对使用同一求解器，不需要机间位姿初值。','alignment','播放位姿对齐'],
+ [1,250,'精化与核验','Open3D + 多次观测','用互为近邻的地标中心重新拟合刚体变换，再做几何复核。在两台机器人各自的不同观测时刻寻找相容的位姿支持。','validation','查看核验过程'],
+ [0,250,'机间闭环','经核验的位姿约束','把通过验证的相对位姿作为机间约束。组合已有约束可恢复遗漏查询，恢复结果不重复计作独立证据。','results','查看定位结果'],
+ [0,395,'物体关联','系统设计 · 双层优化','结合机间相对位姿和物体几何关系，处理重复地标及关联歧义。该模块未参与此次四机前端评测。','method','查看前端对应','external'],
+ [1,395,'位姿图优化','系统设计 · 分布式黎曼优化','利用里程计、机间闭环和物体约束联合校正轨迹。网页中的优化动画来自另一次四机位姿图实验。','campus.html?mode=opt','查看历史优化','external'],
+ [2,395,'多级地图','轨迹、地标与关系','在一致坐标系下组织各机观测。首页使用历史轨迹展示逐帧实例和局部图，跨机统一地标身份仍需后端关联。','overview','查看地图','external'],
+ [3,395,'去中心化协同自监督地标学习','拟研究 · 已核验的互补视角如何改善未来的地标表示？','本机连续观测提供时间一致性，独立核验的机间对应补充另一侧视角。计划在本地更新轻量编码器，用未见地点的正确对应和定位成功率检验收益。','tests','查看学习目标','feedback']
 ];
+for(const [x,y,name,sub,,,,style] of modules){
+ const b=document.createElement('button');
+ b.className=style||'';
+ b.style.cssText='left:'+((12+200*x)/12)+'%;top:'+(y/4.74)+'%;width:'+((style==='feedback'?572:172)/12)+'%';
+ b.innerHTML='<b>'+name+'</b><span>'+sub+'</span>';
+ $('flow').append(b);
+}
 choices('flow',i=>{
- const [heading,desc,anchor,label]=modules[i];
+ const [,,heading,,desc,anchor,label]=modules[i];
  $('flowTitle').textContent=heading;$('flowText').textContent=desc;
  $('flowLink').href=anchor.includes('.')?anchor:'#'+anchor;$('flowLink').textContent=label+' ›';
-},0);
+},1);
+let chosenCase=2,rankViewer,proofStage=0;
+function showProof(data){
+ const ex=data.cases[chosenCase],s=proofStage;
+ const svg=$('proofGraphic'),witness=ex.witness;
+ const point=(x,y,r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="white" stroke-width="2"/>';
+ const label=(x,y,t,fill='#35353a')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" text-anchor="middle" font-size="16">'+t+'</text>';
+ const link=(x,y,u,v,c,style='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-width="2.6" '+style+'/>';
+ const axes=ex.sides.map(({key,n},a)=>{
+  const keys=[key,...witness.map(pair=>pair[a])];
+  const lo=Math.min(...keys)-2,hi=Math.max(...keys)+2;
+  const x=k=>72+556*(k-lo)/(hi-lo);
+  const y=a?240:83;
+  return {n,key,x,y,lo,hi,color:Campus.colors[n]};
+ });
+ let art='';
+ for(const [a,{n,key,x,y,lo,hi,color}] of axes.entries()){
+  art+=label(350,a?310:20,data.names[n]+'　目标图 '+key,color)+link(45,y,655,y,'#dfe4ea');
+  for(let i=lo;i<=hi;i++)if(data.tracks[n][i][5]>=0)art+=point(x(i),y,5,'#adbccd');
+  for(const k of new Set([key,...witness.map(pair=>pair[a])]))art+=label(x(k),y+(a?33:-20),k,k===key?color:'#4a4f56');
+ }
+ const [a,b]=axes;
+ for(const [j,keys] of witness.entries()){
+  const [u,v]=keys,c=s===2?'#c0cbd5':['#3b607e','#ad679f'][j];
+  art+=link(a.x(u),a.y,b.x(v),b.y,c,j?'stroke-dasharray="7 4"':'');
+  for(const [p,t] of axes.entries()){
+   const x=t.x(keys[p]),dest=t.x(t.key),y=t.y;
+   if(s===1&&x!==dest){
+    const z=y+(p?-1:1)*(17+17*j);
+    art+=link(x,z,dest,z,t.color)+link(dest,z,dest+Math.sign(x-dest)*8,z-5,t.color)+link(dest,z,dest+Math.sign(x-dest)*8,z+5,t.color);
+   }
+   art+=point(x,y,8,c);
+  }
+ }
+ if(s===2)art+=link(a.x(a.key),a.y,b.x(b.key),b.y,'#008563');
+ for(const t of axes)art+=point(t.x(t.key),t.y,11,t.color)+point(t.x(t.key),t.y,4,'white');
+ svg.innerHTML=art;
+ const [heading,text]=[
+  ['两条支持记录','实线和虚线分别连接图 '+witness.map(p=>p.join(' ↔ ')).join('、')+'。两台机器人的两次支持观测各自错开。带白心的圆点是这次要核验的图对。'],
+  ['消除观测时刻的差异','沿彩色箭头，用各自里程计把支持位姿传递到目标时刻。若在某端已经是同一帧，该端无需移动。这里展示图号关系，不按运动距离绘制。'],
+  ['确认相对位姿','绿色连线是最终核验的图对。两次支持与目标变换的旋转和两端平移相容，核验通过。该记录在回放时间 '+Campus.clock(ex.end)+' 确认。']
+ ][s];
+ $('proofTitle').textContent=heading;$('proofText').textContent=text;
+ $('proofNext').textContent=s===2?'重新查看':'下一步';
+ $('proofSummary').textContent='当前图对　'+ex.sides.map(d=>data.names[d.n]+' / '+d.key).join('　↔　')+'　·　从候选到确认用时 '+(ex.end-ex.start).toFixed(1)+' 秒（回放时间）';
+ all('proofSteps').forEach((b,i)=>b.setAttribute('aria-pressed',s===i));
+}
+function gallery(data,id){
+ const select=$(id==='retrieval'?'rankCase':'proofCase');
+ if(!select.options.length){
+  data.cases.forEach((ex,i)=>select.add(new Option(ex.sides.map(d=>data.names[d.n]).join('  ×  '),i)));
+  select.onchange=()=>{chosenCase=+select.value;gallery(data,id)};
+ }
+ select.value=chosenCase;
+ if(id==='retrieval'){
+  rankViewer??=Campus.ranking(data,$('rankCloud'));rankViewer(data.cases[chosenCase]);
+ }else{
+  const update=i=>{proofStage=i;showProof(data)};
+  all('proofSteps').forEach((b,i)=>b.onclick=()=>update(i));
+  $('proofNext').onclick=()=>update((proofStage+1)%3);update(0);
+ }
+}
 async function results(){
  const rows=await read('/briefing/localization');
  const sum=(t,k)=>t.reduce((n,r)=>n+r[k],0);
@@ -577,20 +719,24 @@ async function results(){
  table('resultTable',['数据集','不重复图对成功数','近距成功数','异地误收数'],breakdown);
 }
 let home,match,samples,loaded;
-const aliases={retrieval:'method',validation:'method',alignment:'method',demo:'overview',matching:'method'};
-const order=['overview','system','landmarks','prediction','method','results','tests'];
+const aliases={alignment:'method',demo:'overview',matching:'method'};
+const order=['overview','system','prediction','landmarks','retrieval','method','validation','results','tests'];
 async function route(){
  let hash=location.hash.slice(1)||'overview';
  const id=aliases[hash]|| (order.includes(hash)?hash:'overview');
+ if(id!=='overview'&&$('atlas').classList.contains('large'))$('atlasExpand').click();
  slides.forEach(s=>s.hidden=s.id!==id);
  for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.hash==='#'+id);
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
  window.scrollTo(0,0);
  try{
-  if(id==='overview'||id==='method'){
-   const data=await Campus.load();
+  if(['overview','retrieval','validation','method'].includes(id)){
+   const data=await (id==='overview'||id==='retrieval'?Campus.layers():Campus.load());
+   if($(id).hidden)return;
+   if(id==='retrieval'||id==='validation')gallery(data,id);
+   if(hash==='demo')$('demo').scrollIntoView();
    if(id==='overview'&&!home){
-    home=Campus.panorama(data,$('map'),true);Campus.robotControls($('robots'),home,data);
+    home=Campus.hierarchy(data,$('map'));Campus.robotControls($('robots'),home,data);
     $('homeMap').onclick=home.reset;
    }
    if(id==='method'){
@@ -601,8 +747,9 @@ async function route(){
      });
      $('nextStep').onclick=()=>match.show(match.view.id,(match.view.step+1)%7,true);
      $('matchHome').onclick=match.reset;
+     $('matchPair').addEventListener('change',()=>chosenCase=+$('matchPair').value);
     }
-    match.show(match.view.id,({retrieval:3,alignment:5,validation:6})[hash]??4,true);
+    match.show(chosenCase,({alignment:5})[hash]??4,true);
    }
   }
   if(id==='prediction'||id==='landmarks'){
@@ -630,7 +777,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft'&&i>0)location.hash=order[i-1];
  if(e.key==='f')$('fullscreen').click();
 });
-addEventListener('load',()=>requestAnimationFrame(()=>window.scrollTo(0,0)));addEventListener('hashchange',route);
+addEventListener('load',()=>requestAnimationFrame(()=>{if(location.hash!=='#demo')window.scrollTo(0,0)}));addEventListener('hashchange',route);
 route();
 </script>
 </body>

@@ -132,3 +132,104 @@ th,td{padding:13px 10px;border-bottom:1px solid var(--rule);text-align:right;whi
  .slide#overview{padding:34px 0}#map{height:clamp(260px,43svh,380px)}
 }
 .slide{scroll-margin-top:120px}
+/* Three linked views of the same campus observations. */
+header nav{gap:clamp(12px,1.62vw,27px);overflow-x:auto;scrollbar-width:none}
+#overview{text-align:left}
+.intro{display:grid;grid-template-columns:minmax(310px,.84fr) minmax(0,1.55fr);gap:4%;align-items:center}
+#overview h1{font-size:clamp(38px,3.85vw,60px);line-height:1.17;letter-spacing:-.047em}
+#overview .kicker{font-size:14px;color:#51606f}
+#overview p{margin:17px 0;font-size:clamp(15px,1.14vw,18px);line-height:1.75;max-width:none}
+#overview .row{justify-content:flex-start;gap:18px;font-size:15px}
+.proposal{border-top:1px solid var(--rule);padding-top:18px;margin:21px 0}
+.proposal span{color:var(--accent);font-size:14px;font-weight:550}
+.proposal h3{margin:6px 0;font-size:clamp(21px,1.66vw,27px);line-height:1.27}
+#overview .proposal p{font-size:15px;margin:10px 0 0}
+#atlas{position:relative;min-width:0}
+#atlas #map{height:clamp(432px,55svh,660px);margin-block:9px}
+#atlas .legend{gap:16px;font-size:13px}
+#atlas .line{gap:8px}
+#atlas .atlasTools{justify-content:center;column-gap:24px}
+#mapHint{position:absolute;top:48%;width:100%;text-align:center;font-size:14px;color:var(--muted)}
+#atlas.large{position:fixed;inset:0;z-index:50;padding:22px 4%;background:white;display:flex;flex-direction:column}
+#overview:has(.large){animation:none}
+body:has(.large){overflow:hidden}
+#atlas.large #map{min-height:0;flex:1}
+#overview figcaption,.rankBoard figcaption,.proofBoard figcaption{text-align:center;text-wrap:pretty}
+.guide{margin-top:clamp(24px,5vh,70px);padding-top:25px;border-top:1px solid var(--rule);display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:16px;line-height:1.6}
+.guide h2{font-size:clamp(17px,1.48vw,23px);line-height:1.5}
+.guide .link,.guide span{font-size:14px}
+.guide span{display:block;color:var(--muted)}
+.guide b{font-weight:560}
+.guide a:hover span{color:var(--accent)}
+.systemKey{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:13px;color:#536274}
+.systemKey span:before{content:'';display:inline-block;width:23px;border-top:2px solid #678;vertical-align:middle;margin-right:6px}
+.systemKey span:nth-child(2):before{border-top:2px dashed #c05b14}
+.systemKey span:nth-child(3):before{border-top:2px dashed #006dd9}
+.systemKey span:nth-child(4):before{border-top:2px dashed #738073}
+.diagram{position:relative;aspect-ratio:1200/474;width:100%;margin:12px auto 18px}
+.diagram svg{width:100%;height:100%;display:block}
+.wires{fill:none;stroke:#667788;stroke-width:1.85}
+.wires path{marker-end:url(#arr0)}
+.wires.predict,.wires.feedback,.wires.external{stroke-dasharray:5 4}
+.wires.predict{stroke:#c05b14}.wires.predict path{marker-end:url(#arr1)}
+.wires.feedback{stroke:#006dd9}.wires.feedback path{marker-end:url(#arr2)}
+.wires.external{stroke:#738073}.wires.external path{marker-end:url(#arr3)}
+.wireLabels{font-size:15px;fill:#526273}
+.wireLabels .band,.wireLabel{font-size:18px;font-weight:600;fill:#223449}
+.wireLabels .predictLabel{fill:#ac4706}.wireLabels .feedbackLabel{fill:#0063c5}
+.wireLabel{position:absolute;top:5.5%;left:1%;color:#223449;font-size:clamp(14px,1.33vw,20px)}
+.diagram button{position:absolute;display:grid;align-content:center;border-radius:13px;line-height:1.5;height:14.768%;background:#f3f6fa;color:#192f49;border:1px solid #dce5ee}
+.diagram b{font-size:clamp(14px,1.26vw,19px);font-weight:600}
+.diagram span{font-size:clamp(11px,.97vw,14px);color:#485c73}
+.diagram .predict{background:#fff7ef;color:#a34605;border-color:#f1c89d}
+.diagram .feedback{background:#ebf5ff;color:#005bb9;border-color:#bdd9f7}
+.diagram .external{background:#f6f8f6;color:#536052;border-color:#bac8b9;border-style:dashed}
+.diagram button[aria-pressed=true],.diagram button:hover{outline:2px solid currentColor;outline-offset:-1px}
+.systemNote{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:17px 22px}
+.systemNote h3{font-size:19px}.systemNote .link{white-space:nowrap;margin:0}
+.systemNote h3+p,.systemFoot{margin-top:7px;font-size:14px}
+.rankBoard{display:grid;grid-template-columns:minmax(0,1fr) minmax(244px,24%);gap:4%;align-items:center;margin-top:20px}
+#rankCloud{height:clamp(310px,46vh,530px)}
+#rankList{display:grid;margin:14px 0}
+#rankList button{text-align:left;padding:13px 10px;font-size:15px;border-radius:10px}
+#rankList button span{float:right;color:var(--muted);font-size:13px}
+#rankList button[aria-pressed=true]{background:#eff6ff;color:#005ebf}
+#intoMatch{display:inline-block;margin-top:12px;font-size:15px}
+.proofBoard{margin:40px 0}.proofBoard svg{width:100%}.proofBoard p{margin:14px 0 22px}
+@media(max-width:1080px){
+ header nav{font-size:13px}
+ .intro{gap:3%}
+ #overview .row{font-size:14px}
+ .guide{gap:10px}
+}
+@media(max-width:940px){
+ .intro{grid-template-columns:1fr}
+ #overview h1{font-size:clamp(39px,6vw,55px)}
+ .intro article{max-width:645px}
+ #atlas{margin-top:16px}
+ .guide{grid-template-columns:1fr 1fr;gap:15px;margin-top:62px}
+ .guide>div{grid-column:1/-1}
+ .diagram svg,.wireLabel{display:none}
+ .diagram{aspect-ratio:auto;display:grid;grid-template-columns:1fr;gap:9px;margin-block:16px}
+ .diagram button{position:relative;top:0!important;left:0!important;width:100%!important;min-height:48px;height:auto;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;gap:10px}
+ .diagram button span{font-size:13px;white-space:normal;text-align:right}
+ .diagram button:not(:last-child):after{content:'↓';position:absolute;left:14px;top:calc(100% - 5px);color:#526273;font-size:12px;line-height:18px;z-index:1}
+ .diagram .feedback{display:grid;text-align:left;justify-content:start}.diagram .feedback span{text-align:left}
+ .systemNote{display:block}.systemNote .link{margin-top:12px}
+ .rankBoard{grid-template-columns:minmax(0,1fr);gap:18px}
+ #rankList{grid-template-columns:1fr 1fr}
+ .proofBoard{grid-template-columns:1fr;margin:24px 0}
+}
+@media(max-width:620px){
+ #overview .kicker{font-size:13px}
+ #overview h1{font-size:clamp(32px,9vw,45px)}
+ #overview p,#overview .proposal p{font-size:15px}
+ #atlas #map{height:clamp(335px,48svh,475px)}
+ #atlas .legend{gap:10px}
+ #atlas .switch button{font-size:12px;padding:5px 7px}
+ #atlas select{font-size:12px;padding:6px;max-width:34%}
+ #rankCloud{height:232px}
+ #rankList button span{float:none;display:block}
+ .systemKey{font-size:12px;column-gap:12px}
+ .systemKey span:before{width:15px}
+}
