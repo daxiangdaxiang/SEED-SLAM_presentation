@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
 <title>SEED-SLAM · 基于分布式优化的去中心化多机器人 SLAM</title>
-<link rel="stylesheet" href="presentation.css?v=landmarks2">
+<link rel="stylesheet" href="presentation.css?v=surfaces3">
 </head>
 <body>
 <header>
@@ -21,42 +21,40 @@
 <main>
  <section class="slide" id="overview">
   <div class="intro">
-   <div class="introTitle">
-    <h1><span>基于分布式优化的</span>去中心化<br>多机器人 SLAM</h1>
-   </div>
+   <h1><span>基于分布式优化的</span>去中心化多机器人 SLAM</h1>
    <div class="motivation">
-    <h2>用无语义实例构建场景图</h2>
-    <p>机器人用可重复识别的地标及其空间关系建立跨视角的共同参照，无需交换稠密点云就能协同定位与建图。</p>
-    <p>地标发现不受预设类别限制，机器人仍可借助预训练模型的几何与语义先验，在陌生环境中识别有定位价值的结构。</p>
-    <button class="link" data-dialog="motivationInfo">不预设类别，如何利用语义先验？</button>
+    <h2>让地标发现摆脱预设类别的限制</h2>
+    <p>机器人用地标及其空间关系构建场景图，无需交换稠密点云，就能从不同视角识别同一地点。<button class="link" data-dialog="motivationInfo">不预设物体类别</button>，陌生环境中稳定而独特的几何结构也能成为定位参照。</p>
    </div>
-   <div class="row"><a class="btn" href="campus.html?play=1">观看四机回放</a><a class="link" href="#system">查看系统框架 ›</a></div>
-   <figure id="atlas">
+   <div class="research">
+    <div class="kicker">前端创新方向</div>
+    <h2>去中心化协同自监督<wbr>跨视角一致性地标学习</h2>
+    <p>我们尝试用独立验证的机间对应作为监督，让机器人从彼此的互补观测中学习。当两台机器人只看到同一地标的不同侧面时，它们仍有机会建立正确对应。</p>
+    <div class="row"><button class="btn" id="seeMap">探索四机地图 ↓</button><a class="link" href="#tests">查看协同学习实验 ›</a></div>
+   </div>
+  </div>
+  <div class="showcase">
+   <div class="kicker">校园四机实测</div>
+   <h2>从点云到实例，再到场景图</h2>
+   <p>各机器人独立建图，通过场景图匹配求解相对位姿。系统将这些约束用于分布式位姿图优化，目标是让多台机器人在没有中央服务器的情况下共同校正轨迹。</p>
+   <div class="row"><a class="link" href="#system">系统框架 ›</a><a class="link" href="campus.html?play=1">观看四机回放 ›</a></div>
+  </div>
+  <figure id="atlas">
     <div class="line atlasHead"><div class="switch" id="layerMode" role="group" aria-label="地图层级">
      <button>分层</button><button>点云</button><button>实例</button><button>场景图</button>
-    </div><select id="region" aria-label="展示范围"><option value="-1">校园全景</option></select></div>
-    <canvas id="map" aria-label="校园三维分层地图，点云、实例掩码和场景图沿高度展开。拖动旋转、右键平移、滚轮缩放，点选节点查看对应实例。"></canvas>
+    </div><button class="link" id="exemplars" aria-pressed="true">查看原位分布</button><select id="region" aria-label="展示范围"><option value="-1">校园全景</option></select></div>
+    <div id="detailTools" class="line detailTools" hidden>
+     <button class="link" id="toStack">‹ 返回全景</button>
+     <div class="switch" id="density" role="group" aria-label="实例显示点"><button>分割采样</button><button>实测细节</button></div>
+     <button class="link" id="isolate">查看单体</button>
+    </div>
+    <canvas id="map" aria-label="四机校园三维地图。选择放大的实例查看原始分割与实测细节。拖动旋转、右键平移、滚轮缩放。"></canvas>
     <div id="mapHint" role="status">正在读取校园四机记录…</div>
     <div class="line atlasTools"><div class="legend" id="robots"></div>
      <div class="actions small"><button id="homeMap">复位</button><button id="atlasExpand">放大</button><button class="link" data-dialog="layersInfo">图例</button></div>
     </div>
     <figcaption id="layerCaption" aria-live="polite"></figcaption>
-   </figure>
-  </div>
-  <div class="research">
-   <article>
-    <div class="kicker">系统设计</div>
-    <h2>各自建图，协同优化</h2>
-    <p>每台机器人独立建图，与邻机交换地标的形状描述和本机坐标。系统设计采用分布式位姿图优化，让各机器人利用场景图匹配得到的相对位姿共同校正轨迹，无需中央服务器。</p>
-    <a class="link" href="#system">查看数据与约束如何传递 ›</a>
-   </article>
-   <article>
-    <div class="kicker">前端拟研究的核心贡献</div>
-    <h2><span>去中心化协同自监督</span><span>跨视角一致性地标学习</span></h2>
-    <p>我们计划用独立核验的机间对应，让机器人从彼此的互补视角学习地标表示。关键是检验这种协作能否比单机学习在新地点找回更多正确对应，进而提高相对定位成功率。</p>
-    <a class="link" href="#tests">查看协同学习实验 ›</a>
-   </article>
-  </div>
+  </figure>
   <div id="demo" class="guide">
    <div><h2>从一帧点云到机间定位</h2><button class="link" data-dialog="layersInfo">了解地图层级 ›</button></div>
    <a href="campus.html?mode=local&step=1"><b>局部实例</b><span>查看四机的实测分割 ›</span></a>
@@ -188,7 +186,9 @@
  <a href="#demo">交互索引</a><button data-dialog="dataInfo">数据来源</button><button id="fullscreen">全屏演示</button></div></footer>
 <dialog id="layersInfo"><h3>同一片校园，三个层级</h3>
  <p><b>实测点云</b>　低处用青蓝，高处逐渐过渡到暖色。彩色轨迹区分机器人。全景以历史优化坐标展示。</p>
- <p><b>几何实例</b>　从四机的 424 个局部图中复现 49,382 次 TokenGraph3D 实例观测，按掩码抽样。颜色只区分该帧中的实例。不同帧的同一物体可能重复出现，颜色不表示语义类别或跨机身份。</p>
+ <p><b>实例特写</b>　每台机器人各选一个实例，分别放大，大小不可横向比较。虚线标出它在点云与场景图中的位置。点选特写可查看局部场景或旋转单体。</p>
+ <p><b>分割采样与实测细节</b>　前者显示分割器在 20 厘米网格上使用的点。后者将同一关键帧的七帧激光回波配准到对应的局部地图，按已有体素归属着色，每个 3.5 厘米网格保留一个实测点。该尺度仅用于展示，分割与定位结果保持不变。边界受配准与体素尺度影响。未观测部分保留空缺。</p>
+ <p><b>原位分布</b>　从四机的 424 个局部图中复现 49,382 次 TokenGraph3D 实例观测，按掩码抽样。颜色只区分该帧中的实例。不同帧的同一物体可能重复出现，颜色不表示语义类别或跨机身份。</p>
  <p><b>场景图</b>　节点对应轮廓中心，连线显示同一局部图内的邻近关系。为便于观看，按显示尺度抽稀，每个节点仅绘制少量近邻。竖向虚线联系同一观测的三个层级，层间高度为示意。</p>
  <p>可切换到单帧检查实例与地标节点的关系。左键旋转，右键平移，滚轮缩放，双击复位。</p>
  <p class="small">分层可视化参考 <a class="link" href="https://arxiv.org/abs/2304.13487" target="_blank" rel="noopener">Hydra-Multi</a>。此处使用 SEED-SLAM 的类别无关实例和局部场景图。</p>
@@ -266,7 +266,7 @@
  
  <p><b>数据范围</b>　KITTI 和 KITTI-360 以互斥扫描模拟双机，NCLT 使用两次重访，校园来自 A2W 和 go2W。KITTI 00 参与了基础投影训练。17 段回放中的 08 只含负例，与前面道路补全实验选取的图对不同。表中不重复合并连续 NCLT 和校园跨次配对。</p>
 </dialog>
-<script src="campus.js?v=landmarks2"></script>
+<script src="campus.js?v=surfaces3"></script>
 <script>
 const $ = id => document.getElementById(id);
 // The static export embeds only the selected presentation data.
@@ -731,6 +731,7 @@ async function results(){
  const breakdown=groups.map(([name,re])=>{const sub=rows.filter(r=>re.test(r.dataset));return [name,...metrics.map(([k,n])=>count(sub,k,n))]});
  table('resultTable',['数据集','不重复图对成功数','近距成功数','异地误收数'],breakdown);
 }
+$('seeMap').onclick=()=>$('atlas').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 let home,match,samples,loaded;
 const aliases={alignment:'method',demo:'overview',matching:'method'};
 const order=['overview','system','prediction','landmarks','retrieval','method','validation','results','tests'];
@@ -744,7 +745,7 @@ async function route(){
  window.scrollTo(0,0);
  try{
   if(['overview','retrieval','validation','method'].includes(id)){
-   const data=await (id==='overview'||id==='retrieval'?Campus.layers():Campus.load());
+   const data=await (id==='overview'?Campus.overview():id==='retrieval'?Campus.layers():Campus.load());
    if($(id).hidden)return;
    if(id==='retrieval'||id==='validation')gallery(data,id);
    if(hash==='demo')$('demo').scrollIntoView();

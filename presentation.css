@@ -130,34 +130,32 @@ th,td{padding:13px 10px;border-bottom:1px solid var(--rule);text-align:right;whi
 header nav{gap:clamp(12px,1.62vw,27px);overflow-x:auto;scrollbar-width:none}
 body:has(#overview:not([hidden])) :is(main,header,footer){width:min(93%,1720px)}
 #overview{padding-block:0 clamp(32px,6vh,70px)}
-.intro{
- display:grid;
- grid-template-columns:clamp(302px,25.6vw,454px) minmax(0,1fr);
- grid-template-rows:1fr auto 1fr;
- align-items:center;
- column-gap:clamp(28px,3.4vw,62px);
- row-gap:clamp(25px,4.2vh,56px);
- padding-block:clamp(24px,4vh,52px);
-}
-.introTitle{align-self:end}
-#overview h1{font-size:clamp(42px,3.64vw,65px);line-height:1.13;letter-spacing:-.046em}
-#overview h1 span{display:block;font-weight:550;color:#0066c9;font-size:clamp(17px,1.34vw,25px);letter-spacing:0;margin-bottom:.75em}
-.motivation h2{font-size:clamp(20px,1.55vw,27px);letter-spacing:-.02em}
-#overview p{font-size:clamp(16px,1.15vw,20px);line-height:1.76;color:#51545a;margin:14px 0}
-#overview .link{font-size:clamp(14px,1.06vw,17px)}
-#overview .row{align-self:start;column-gap:clamp(16px,1.5vw,24px);font-size:clamp(15px,1.08vw,18px)}
-#atlas{position:relative;min-width:0;grid-column:2;grid-row:1/4}
-#atlas #map{height:clamp(455px,calc(92svh - 182px),min(54vw,895px));margin-block:9px}
-.research{display:grid;grid-template-columns:1fr 1.15fr;gap:7%;border-top:1px solid var(--rule);padding-block:clamp(42px,5.3vw,86px)}
-.research .kicker{color:var(--accent);font-weight:500;margin-bottom:12px}
-.research h2{font-size:clamp(22px,2vw,35px);line-height:1.32;letter-spacing:-.028em}
-.research h2 span{display:inline-block}
-#overview .research p{margin:16px 0;max-width:36em}
-.research article{display:flex;flex-direction:column;align-items:flex-start}
-.research .link{margin-top:auto}
+.intro,.showcase{margin-inline:auto;text-align:center}
+.intro{padding-block:clamp(54px,6.4vw,114px) clamp(48px,5.8vw,98px)}
+#overview h1{font-size:clamp(42px,5.3vw,90px);line-height:1.16;letter-spacing:-.047em}
+#overview h1 span{display:block;font-weight:550;color:var(--accent);font-size:clamp(20px,1.8vw,31px);letter-spacing:.01em;margin-bottom:.72em}
+#overview h2{letter-spacing:-.032em;line-height:1.34}
+.motivation{margin-top:clamp(34px,3.4vw,58px)}
+.motivation h2{font-size:clamp(22px,2vw,34px)}
+#overview p{font-size:clamp(17px,1.3vw,22px);line-height:1.78;color:#545458;max-width:42em;margin:15px auto 0;text-wrap:balance}
+#overview .row{margin-top:24px;justify-content:center;gap:14px 28px;font-size:clamp(15px,1.12vw,19px)}
+.research{margin-top:clamp(38px,4.2vw,78px)}
+#overview .kicker{color:var(--accent);letter-spacing:.035em;font-size:clamp(14px,1.1vw,18px);margin-bottom:10px}
+.research h2{font-size:clamp(26px,2.62vw,45px)}
+.showcase{border-top:1px solid var(--rule);padding:clamp(48px,5.2vw,92px) 0 32px}
+.showcase h2{font-size:clamp(32px,3.6vw,62px)}
+#overview .showcase p,.research p{max-width:40em}
+#overview .showcase .row{margin-top:14px}
+#atlas{position:relative;min-width:0;margin:0 auto clamp(44px,5vw,80px)}
+#atlas:not(.large){max-width:1550px}
+#atlas #map{height:clamp(550px,calc(94svh - 155px),min(60vw,975px));margin-block:8px}
+#atlas .atlasHead,#atlas .detailTools{justify-content:center;gap:12px 24px;font-size:14px}
+#atlas .detailTools{margin-top:10px}
+#atlas .detailTools .switch button{font-size:13px;padding:4px 12px}
+#atlas #exemplars{order:1}
+#atlas.large{margin:0}
 #atlas .legend{gap:16px;font-size:13px}
-#atlas .line{gap:8px}
-#atlas .atlasTools{justify-content:center;column-gap:24px}
+#atlas .atlasTools{justify-content:center;gap:8px 24px}
 #mapHint{position:absolute;top:48%;width:100%;text-align:center;font-size:14px;color:var(--muted)}
 #atlas.large{position:fixed;inset:0;z-index:50;padding:22px 4%;background:white;display:flex;flex-direction:column}
 #overview:has(.large){animation:none}
@@ -207,20 +205,13 @@ body:has(.large){overflow:hidden}
 .proofBoard{margin:40px 0}.proofBoard svg{width:100%}.proofBoard p{margin:14px 0 22px}
 @media(max-width:1080px){
  header nav{font-size:13px}
- .intro{grid-template-columns:283px minmax(0,1fr);column-gap:27px}
  #overview .row{font-size:14px}
  .guide{gap:10px}
 }
 @media(max-width:940px){
  body:has(#overview:not([hidden])) :is(main,header,footer){width:calc(100% - var(--edge)*2)}
- .intro{grid-template-columns:1fr;grid-template-rows:auto;gap:26px;padding-block:38px}
- .introTitle br{display:none}
- #overview h1{font-size:clamp(34px,5.45vw,51px)}
- .motivation{max-width:43em}
- #atlas{grid-column:1;grid-row:3}
- #atlas #map{height:clamp(442px,65vw,615px)}
- #overview .row{justify-content:center}
- .research{grid-template-columns:1fr;gap:36px}
+ #overview h1{font-size:clamp(33px,6vw,52px)}
+ #atlas #map{height:clamp(530px,72vw,625px)}
  .guide{grid-template-columns:1fr 1fr;gap:15px}
  .guide>div{grid-column:1/-1}
  .diagram svg,.wireLabel{display:none}
@@ -235,17 +226,22 @@ body:has(.large){overflow:hidden}
  .proofBoard{grid-template-columns:1fr;margin:24px 0}
 }
 @media(max-width:620px){
- .intro{padding-block:30px;gap:22px}
- #overview h1{font-size:clamp(24px,7.45vw,40px);letter-spacing:-.04em}
+ .intro{padding-block:45px}
+ #overview h1{font-size:clamp(22px,6.96vw,41px);letter-spacing:-.05em}
  #overview h1 span{font-size:16px;margin-bottom:10px}
- .motivation h2{font-size:18px}
- #overview p{font-size:15px;margin:9px 0;line-height:1.65}
- #atlas #map{height:clamp(335px,49svh,460px)}
- #overview .row{font-size:14px}
- .research{padding-block:34px}
+ .motivation h2{font-size:clamp(17px,4.9vw,23px)}
+ .research h2{font-size:clamp(21px,5.6vw,26px)}
+ .showcase{padding-block:40px 25px}
+ .showcase h2{font-size:clamp(21px,6.3vw,32px)}
+ #overview p{font-size:15px;margin-top:12px;line-height:1.75}
+ #atlas #map{height:clamp(505px,66svh,590px)}
+ #overview .row{gap:12px 19px;font-size:14px}
+ #atlas .atlasHead,#atlas .detailTools{font-size:12px;gap:6px 10px}
+ #atlas .detailTools .switch button{font-size:12px;padding:4px 8px}
+ #atlas #exemplars{width:100%}
  #atlas .legend{gap:10px}
  #atlas .switch button{font-size:12px;padding:5px 7px}
- #atlas select{font-size:12px;padding:6px;max-width:34%}
+ #atlas select{font-size:12px;padding:6px;max-width:39%}
  #rankCloud{height:232px}
  #rankList button span{float:none;display:block}
  .systemKey{font-size:12px;column-gap:12px}
