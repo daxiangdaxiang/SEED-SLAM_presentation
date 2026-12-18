@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>校园四机回放 · SEED-SLAM</title>
+<link rel="stylesheet" href="presentation.css">
+</head>
+<body class="replay">
+<header><a class="brand" href="index.html">SEED-SLAM</a>
+ <div class="actions small"><a href="index.html#system">系统框架</a><button id="scope">数据说明</button><button id="full">全屏</button></div>
+</header>
+<main>
+ <div class="line"><h1>校园四机回放</h1>
+  <div class="switch"><button id="global" aria-pressed="true">全程建图</button><button id="inspect" aria-pressed="false">一次定位</button><button id="opt" aria-pressed="false">地图优化</button></div>
+ </div>
+ <p class="failure" role="status" id="notice">正在读取四机实测记录…</p>
+ <div id="app" hidden>
+  <div class="panel">
+   <div class="visual">
+    <div id="world">
+     <div class="line"><div class="legend" id="legend"></div>
+      <div class="row tools"><label><input type="checkbox" id="points" checked>点云</label><label><input type="checkbox" id="graphs">地标</label><label><input type="checkbox" id="loops" checked>机间匹配</label></div></div>
+     <canvas id="panorama" aria-label="校园点云、四机轨迹和跨机器人匹配"></canvas>
+     <div class="line small"><span id="stats"></span><select id="follow" aria-label="跟随机器人"><option value="-1">全局视角</option></select></div>
+    </div>
+    <div id="solver" hidden>
+     <canvas id="optimizer" aria-label="历史位姿图优化前后同一地点的两组回波"></canvas>
+     <p class="plotFoot small">实心点为当前估计位置，空心点为留出测量推算的位置。拖动进度条比较两者。</p>
+    </div>
+    <div id="detail" hidden>
+     <canvas id="localPair" aria-label="一次机间定位的七步三维回放"></canvas>
+     <div class="plotFoot small" id="legendLocal"></div>
+    </div>
+   </div>
+   <aside class="sidebar" id="status">
+    <h3 id="phase"></h3><p id="activity"></p>
+    <div><div class="small">已验证的图对数</div><div id="pairCounts"></div></div>
+    <div class="jump"><button class="link" id="nextLoop">下一处匹配 ›</button><button class="link" id="focusCase">看一次定位 ›</button></div>
+   </aside>
+   <aside class="sidebar" id="history" hidden>
+    <h3>历史位姿图优化</h3>
+    <p>用历史激光配准、里程计和 GNSS 调整四条轨迹。另留 18 对测量检查误差。这里单独复跑原有后端，未接入本次地标匹配结果。</p>
+    <select id="check" aria-label="选择留出测量"></select>
+    <div><div class="small">该对测量的水平残差</div><b id="residual"></b></div>
+    <div class="jump"><button class="link" id="initial">优化前</button><button class="link" id="final">优化后</button><button class="link" id="return">查看全图 ›</button></div>
+   </aside>
+   <aside class="sidebar" id="story" hidden>
+    <select id="cases" aria-label="选取一次定位"></select><h3 id="storyTitle"></h3>
+    <p id="storyBody"></p>
+    <div class="jump"><button class="link" id="prev">上一步</button><button class="link" id="next">下一步</button></div>
+   </aside>
+  </div>
+  <div id="chapter" class="switch" hidden aria-label="定位步骤"></div>
+  <div class="control">
+   <button class="play" id="play" aria-label="播放">▶</button>
+   <output id="time"></output>
+   <input type="range" min="0" step=".05" id="seek" aria-label="回放进度">
+   <select id="speed" aria-label="地图回放速度"><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option></select>
+   <button class="link small" id="reset">复位</button>
+  </div>
+  <div class="line summary">
+   <label id="guideSwitch"><input id="guided" type="checkbox" checked> 自动展开机间定位与历史优化</label>
+   <span>拖动旋转 · 右键平移 · 滚轮缩放</span>
+  </div>
+  <div class="border-note">按采集时间离线重放。全景采用历史优化轨迹，局部匹配从独立坐标系开始。<button id="explain" class="link">查看数据范围</button></div>
+ </div>
+</main>
+<dialog id="source"><button class="close" aria-label="关闭" onclick="this.closest('dialog').close()">×</button>
+ <h3>如何读这段回放</h3>
+ <p><b>四机底图</b>　依照四台设备的原始采集时钟，逐步显示 1,168 个子图的抽样回波和历史优化轨迹。点云按子图中心时刻出现。底图沿用了校园首轮的四自由度优化结果，包含 GNSS 和历史闭环信息，只用于展示。</p>
+ <p><b>定位回放</b>　从首轮采集中选出 424 张地标图，以最后一帧扫描到达为准。以 A2W 和 go2W 的早期观测校准后，固定模型逐对回放六种组合。灰虚线为最初候选，深色短线为经验证的机间联系。这里的时间不含计算、网络延迟。</p>
+ <p><b>图对计数</b>　同一对关键帧只计一次。通过历史路径补回的结果只用于回答查询。不同图对可能使用同一地标，数量不能当作独立闭环数或正确定位数。两组零输出在这批窗口也没有可核验的近距参考对。</p>
+ <p><b>分步演示</b>　从有直接验证结果的每组中各选一例。画面使用实际点云、掩码、候选、初值与精化位姿，按讲解节奏播放。算法内部耗时不在画面中计时。</p>
+ <p><b>地图优化</b>　重放历史四自由度位姿图的求解过程。136 条机间约束参与优化，另留 18 条。水平残差为留出测量与当前图估计的平面位置差，不代表绝对定位误差。画面按相邻求解状态插值，数值采用已完成的更新。</p>
+ <p><b>系统边界</b>　这次没有把新闭环送入次模任务分配、双层物体关联和分布式黎曼优化串联复跑。预测补全和协同训练是单独的对照实验。</p>
+ <div class="row"><a href="index.html#system" class="link">系统框架 ›</a><a href="index.html#prediction" class="link">预测 ›</a><a href="index.html#tests" class="link">学习 ›</a></div>
+</dialog>
+<script src="campus.js"></script>
+<script>
+const $=id=>document.getElementById(id),{clock}=Campus;
+$('scope').onclick=$('explain').onclick=()=>$('source').showModal();
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+Campus.load().then(data=>{
+ const {end,tracks,events,cases,names}=data;
+ $('notice').hidden=true;$('app').hidden=false;
+ const map=Campus.panorama(data,$('panorama'));
+ Campus.robotControls($('legend'),map,data);
+ names.forEach((n,i)=>$('follow').add(new Option('跟随 '+n,i)));
+ const state=map.state;
+ let recap=false,optimizing=false,iteration=0,running=false,detail=false,auto=false,autoDone=false,last=0,elapsed=0,step=0,raf,progress=0;
+ const duration=5,actual=cases[2];
+ const viewer=Campus.stageControls(data,$('localPair'),$('cases'),$('chapter'),(h,p,foot,index)=>{
+  $('storyTitle').textContent=h;$('storyBody').textContent=p;$('legendLocal').textContent=foot;
+  $('prev').disabled=index===0;$('next').textContent=index===6?'返回全景':'下一步';
+  step=index;progress=step*duration;$('seek').value=progress;
+  $('time').textContent=(step+1)+' / 7';
+ });
+ const opt=Campus.optimize(data,$('optimizer'),$('check'),(start,val,n,max)=>{
+  $('residual').textContent=start.toFixed(2)+' 米 → '+val.toFixed(2)+' 米';
+  $('time').textContent='更新 '+n+' / '+max;
+ });
+ function solver(t){
+  iteration=t;opt.update(t);$('seek').value=t;
+ }
+ function toggle(value){
+  running=value;
+  $('play').textContent=running?'Ⅱ':'▶';
+  $('play').setAttribute('aria-label',running?'暂停':'播放');
+  cancelAnimationFrame(raf);
+  if(running){last=performance.now();raf=requestAnimationFrame(frame)}
+ }
+ function mode(show,id=2,i=0){
+  if(show!=='opt')recap=false;
+  optimizing=show==='opt';detail=show===true;
+  $('history').hidden=$('solver').hidden=!optimizing;
+  $('opt').setAttribute('aria-pressed',optimizing);
+  $('guideSwitch').hidden=optimizing;
+  $('chapter').hidden=$('detail').hidden=$('story').hidden=!detail;
+  for(const k of ['world','status','speed'])$(k).hidden=show;
+
+  $('global').setAttribute('aria-pressed',!show);$('inspect').setAttribute('aria-pressed',detail);
+  if(optimizing){$('seek').max=opt.end;solver(0);return}
+  $('seek').max=show?duration*7:end;
+  if(show)viewer.show(id,i,true);
+  else update();
+ }
+ const groups=[];
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){
+  const list=events.filter(e=>e[1]===a&&e[3]===b&&e[5]!==2);
+  const id=cases.findIndex(c=>c.sides[0].n===a&&c.sides[1].n===b);
+  const btn=document.createElement('button'),value=document.createElement('b');
+  btn.textContent=names[a]+' × '+names[b];btn.disabled=id<0;
+  btn.title=id<0?'本次未确认图对':'查看该组合的完整定位过程';
+  btn.onclick=()=>openCase(id);$('pairCounts').append(btn,value);groups.push({list,btn,value});
+ }
+ function update(){
+  const t=state.time;
+  $('seek').value=t;$('time').textContent=clock(t)+' / '+clock(end);
+  let total=0,count=0;
+  for(const {list,btn,value} of groups){
+   const n=list.filter(e=>e[0]<=t).length;total+=n;
+   if(value.textContent!==String(n))value.textContent=n;
+   btn.toggleAttribute('aria-current',n>0&&t-list[n-1][0]<9);
+  }
+  for(const track of tracks)for(const f of track)if(f[5]>=0&&f[5]<=t)count++;
+  $('stats').textContent='地标图 '+count+' 张　·　已验证 '+total+' 对';
+  const latest=events.findLast(e=>e[0]<=t);
+  const candidate=data.attempts.findLast(e=>e[0]<=t&&e[5]===1);
+  const started=tracks.flatMap((track,r)=>track[0][0]<=t?[names[r]]:[]);
+  let h,p;
+  if(t>=end){h='四机采集结束';p='共四种组合有匹配。选择下方组合查看一次定位。图对可重复使用地标，不能视为独立闭环。'}
+  else if(latest&&t-latest[0]<14){
+   const [stamp,a,i,b,j,kind]=latest;
+   h=['确认机间匹配','路径恢复图对','直接观测更新'][kind];
+   p=clock(stamp)+'　'+names[a]+' 的 '+i+' 号图与 '+names[b]+' 的 '+j+' 号图'+(kind===1?'经两条历史路径恢复，仅用于查询。':'通过跨时刻核验。');
+  }else if(candidate){
+   const [stamp,a,i,b,j]=candidate;h='检索对端场景图';
+   p=clock(stamp)+'　'+names[a]+' 的 '+i+' 号图与 '+names[b]+' 的 '+j+' 号图成为首选候选。候选仍需通过位姿求解与核验。';
+  }else if(count){h='建立本地地标图';p='机器人按本机运动跟踪地标，保存几何中心和形状。等待另一台机器人的地标图。'}
+  else{h='各自积累激光观测';p=(started.join('、')||'A2W')+' 已开始采集。不同设备按实际时间依次加入。'}
+  $('phase').textContent=h;$('activity').textContent=p;
+  map.request();
+ }
+ function frame(now){
+  const dt=Math.min(.18,(now-last)/1000);last=now;elapsed+=dt;
+  if(elapsed<1/30){raf=requestAnimationFrame(frame);return}
+  const interval=elapsed;elapsed=0;
+  if(optimizing){
+   solver(Math.min(opt.end,iteration+interval*.85));
+   if(iteration>=opt.end){if(recap){recap=false;mode(false)}toggle(false);return}
+  }else if(detail){
+   const next=progress+interval;
+   if(next>=duration*7){
+    if(auto){auto=false;state.time=actual.end;mode(false)}
+    else{toggle(false);$('seek').value=duration*7;return}
+   }else{
+    const i=Math.floor(next/duration);
+    if(i!==step)viewer.show(viewer.view.id,i,true);
+    progress=next;$('seek').value=progress;
+   }
+  }else{
+   const t=Math.min(end,state.time+interval*Number($('speed').value));
+   if($('guided').checked&&!autoDone&&state.time<actual.start&&t>=actual.start){
+    auto=autoDone=true;state.time=actual.start;mode(true,2);
+   }else{
+    state.time=t;update();
+    if(t>=end){
+     if($('guided').checked){recap=true;mode('opt')}
+     else{toggle(false);return}
+    }
+   }
+  }
+  raf=requestAnimationFrame(frame);
+ }
+ function openCase(id){auto=false;toggle(false);mode(true,id)}
+ function back(){toggle(false);auto=false;mode(false)}
+ function play(){
+  if(!running){
+   if(optimizing&&iteration>=opt.end)solver(0);
+   if(!optimizing&&!detail&&state.time>=end){state.time=0;autoDone=false;update()}
+   if(detail&&+$('seek').value>=duration*7)viewer.show(viewer.view.id,0);
+  }
+  toggle(!running);
+ }
+ $('play').onclick=play;
+ $('opt').onclick=()=>{recap=false;auto=false;toggle(false);mode('opt')};
+ $('initial').onclick=()=>{toggle(false);solver(0)};
+ $('final').onclick=()=>{toggle(false);solver(opt.end)};
+ $('return').onclick=()=>{state.time=end;back()};
+ $('global').onclick=back;$('inspect').onclick=()=>openCase(viewer.view.id);
+ $('focusCase').onclick=()=>openCase(cases.map((c,i)=>[Math.abs(c.end-state.time),i]).sort((a,b)=>a[0]-b[0])[0][1]);
+ $('nextLoop').onclick=()=>{
+  const event=events.find(e=>e[0]>state.time+15&&e[5]===0)||events[0];
+  toggle(false);state.time=event[0];update();
+ };
+ $('prev').onclick=()=>viewer.show(viewer.view.id,Math.max(0,step-1),true);
+ $('next').onclick=()=>step===6?back():viewer.show(viewer.view.id,step+1,true);
+ $('cases').addEventListener('change',()=>{auto=false;toggle(false)});
+ $('chapter').addEventListener('click',()=>{auto=false;toggle(false)});
+ $('seek').oninput=()=>{
+  const v=+$('seek').value;toggle(false);
+  if(optimizing){recap=false;solver(v);return}
+  if(detail){viewer.show(viewer.view.id,Math.min(6,Math.floor(v/duration)));progress=v;$('seek').value=v}
+  else{state.time=v;autoDone=v>=actual.start;update()}
+ };
+ for(const id of ['points','graphs','loops'])$(id).onchange=()=>{state[id]=$(id).checked;map.request()};
+ $('follow').onchange=()=>{state.follow=+$('follow').value;map.reset()};
+ $('reset').onclick=()=>{if(optimizing)opt.reset();else if(detail)viewer.reset();else{$('follow').value=state.follow=-1;map.reset()}};
+ document.addEventListener('keydown',e=>{
+  if($('source').open||e.target.matches('input,select,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(optimizing){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){toggle(false);solver(Math.min(opt.end,Math.max(0,Math.round(iteration)+(e.key==='ArrowRight'?1:-1))))}return}
+  if(e.key==='ArrowRight')$(detail?'next':'nextLoop').click();
+  if(e.key==='ArrowLeft'&&detail)$('prev').click();
+ });
+ const params=new URLSearchParams(location.search);
+ mode(false);
+ if(params.get('play')==='1')play();
+ if(params.get('mode')==='opt')$('opt').click();
+ if(params.get('mode')==='local')mode(true,2,params.get('step')==='1'?1:0);
+}).catch(e=>{$('notice').hidden=false;$('notice').textContent='无法读取回放。'+e.message;console.error(e)});
+</script>
+</body>
+</html>
