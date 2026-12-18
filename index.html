@@ -52,10 +52,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
 .line h2+p,.head p{margin-top:.56em}
 .split{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:4vw}
 .hero{grid-template-columns:40% 60%;gap:0}
-.hero>div{z-index:1;pointer-events:none}
-.hero .toolbar{pointer-events:auto}
+.hero>div{z-index:1;padding-right:1.2em}
 .hero p{max-width:23em;margin:1.3em 0 1.7em;font-size:1.17em;line-height:1.8}
-.hero .kicker{margin-bottom:1.7em}
+.hero .kicker{margin-bottom:1.7em;letter-spacing:.04em;text-transform:none}
+.hero .kicker:before{flex:none}
+.hero h1{font-size:clamp(35px,4.1vw,86px)}
 #mapBox{position:relative;border:1px solid var(--grid);height:clamp(365px,51vh,730px);border-radius:14px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#f5f8fa,#ffffff 85%)}
 .dots{background-image:radial-gradient(#dae7ed 1px,transparent 1px);background-size:22px 22px}
 #mapBox:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#cadbe7a6 1px,transparent 1px);background-size:23px 23px}
@@ -162,6 +163,7 @@ select{color:var(--text);font:inherit;font-size:.92em;padding:.35em .55em;backgr
 .switch button[aria-pressed=true]{background:#c9ede5;color:#005b53}
 .switch button:hover{color:var(--teal)}
 .border-note{border-top:1px solid #cddae2;padding-top:1em}
+#landmarks .border-note .actions{flex-wrap:wrap;row-gap:.55em}
 .timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85em}
 .timeline button,.timeline .baseline{text-align:left;background:var(--layer);padding:.82em 1.2em;border-radius:9px;border:1px solid transparent;display:block;position:relative}
 .timeline button[aria-pressed=true]{border-color:var(--teal);background:#e6f6f2}
@@ -220,7 +222,8 @@ dialog::backdrop{background:#142e4366}
  header{flex-wrap:wrap;padding:14px 0;gap:.9em;min-width:0}nav{order:3;width:100%;min-width:0;overflow:auto;gap:1.35em;scrollbar-width:none}
  nav a[aria-current]:after{display:none}main,.slide,.sheet,.split>*{min-width:0}
  .hero,.split,#tests .split{grid-template-columns:1fr;gap:1.4em}
- h1{font-size:clamp(35px,7.3vw,54px)}.hero p{max-width:39em}
+ .hero>div{padding-right:0}.hero h1{font-size:clamp(29px,8.9vw,54px)}.hero p{max-width:39em}
+ .hero .kicker{font-size:clamp(10px,2.95vw,13px)}
  #mapBox{height:clamp(270px,54vw,395px)}
  
  .flowDetail{grid-template-columns:1fr;padding:1em;gap:.5em}
@@ -426,10 +429,10 @@ dialog::backdrop{background:#142e4366}
  <section class="slide" id="overview" data-name="概览">
   <div class="split hero">
    <div>
-    <div class="kicker">SEED-SLAM &nbsp; / &nbsp; 多机器人 SLAM</div>
-    <h1>用无语义地标<br>实现<em>跨机器人定位</em></h1>
-    <p>两台机器人没有共同坐标系。它们各自从激光观测中提取地标，交换场景图，利用重复出现的空间布局求出彼此的相对位姿。</p>
-    <div class="toolbar"><a class="btn primary" href="#system">系统框架 <svg><use href="#forward"/></svg></a><a class="btn" href="#method">首次机间定位</a></div>
+    <div class="kicker" lang="en">Category-Agnostic Landmark Learning</div>
+    <h1>用类别无关的地标<br>实现<em>跨机器人定位</em></h1>
+    <p>无语义的价值在于解除人工类别对地标发现范围的限制。机器人仍可利用 Utonia 等预训练模型隐含的几何和语义知识，从不同视角识别同一处结构。</p>
+    <div class="toolbar"><a class="btn primary" href="#system">系统框架 <svg><use href="#forward"/></svg></a><button class="btn" data-dialog="motivationInfo">研究动机</button><a class="link" href="#method">首次机间定位</a></div>
    </div>
    <figure id="mapBox" aria-label="校园双机实测地图与轨迹">
     <canvas id="map" aria-label="校园实测点云，左键旋转、右键平移、滚轮缩放"></canvas>
@@ -442,7 +445,7 @@ dialog::backdrop{background:#142e4366}
    </figure>
   </div>
   <div class="stats" id="summary" aria-label="17 段开发回放汇总"></div>
-  <div class="line small"><span><em>实测地标定位</em>　KITTI、KITTI-360、NCLT 与校园双机共 17 段开发回放。计入后续恢复的定位，未启用预测补全。</span></div>
+  <div class="line small"><span><em>实测地标定位 · 投票初始化对照</em>　KITTI、KITTI-360、NCLT 与校园双机共 17 段开发回放。计入后续恢复的定位，未启用预测补全。</span></div>
  </section>
  <section class="slide" id="system" data-name="系统框架" hidden>
   <div class="head"><div class="kicker">SEED-SLAM &nbsp; / &nbsp; 从局部观测到一致地图</div><h2>两台机器人怎样建立共同坐标系？</h2>
@@ -503,7 +506,7 @@ dialog::backdrop{background:#142e4366}
     <div id="maskImpact" class="finding"></div>
    </div>
   </div>
-  <div class="line small border-note"><span id="maskResult"></span><div class="actions"><button class="link" id="toNode" hidden>查看该地标的跨帧匹配</button><button class="link" id="profileOpen" data-dialog="descriptorInfo">查看真实描述子</button><button class="link" data-dialog="predictionInfo">预测贡献</button></div></div>
+  <div class="line small border-note"><span id="maskResult"></span><div class="actions"><button class="link" id="toNode" hidden>查看该地标的跨帧匹配</button><button class="link" id="profileOpen" data-dialog="descriptorInfo">查看真实描述子</button><button class="link" data-dialog="predictionInfo">预测贡献</button><button class="link" data-dialog="scaleInfo">尺度选择研究</button></div></div>
  </section>
  <section class="slide" id="retrieval" data-name="关键帧检索" hidden>
   <div class="head"><div class="kicker">跨机器人地点识别 &nbsp; / &nbsp; 实测地标回放</div><h2>新图到来时，先和对方的哪几张图匹配？</h2>
@@ -619,6 +622,19 @@ dialog::backdrop{background:#142e4366}
 <div id="lab" hidden>
 
 </div>
+<dialog id="motivationInfo" aria-labelledby="motivationTitle">
+ <div class="line"><h3 id="motivationTitle">哪些结构可以成为地标？</h3></div>
+ <p>两台机器人从不同方向经过同一座门廊。即使类别表里没有“门廊”，只要两台机器人的激光雷达都能稳定观测到立柱与墙角的组合，这处结构就有机会帮助它们定位。</p>
+ <p>无语义的价值在于解除人工类别对地标发现范围的限制。同时，系统仍然可以利用预训练网络隐含的几何和语义知识，无需刻意排斥有价值的先验。</p>
+ <div class="finding"><b><span lang="en">Category-Agnostic Landmark Learning</span>（类别无关的地标学习）</b>这一表述更准确地概括了我们使用 Utonia 等预训练模型的方式。机器人可以利用学到的特征发现地标，匹配时无需双方给出相同的类别标签。</div>
+</dialog>
+<dialog id="scaleInfo" aria-labelledby="scaleTitle">
+ <div class="line"><h3 id="scaleTitle">地标尺度选择 · 待开展</h3></div>
+ <p><b>分割尺度</b>　同一座门廊可以分成多根立柱，也可以整体保留。优先用已有的层次分割方法比较不同粒度，检查换个视角后还能否提取同一结构。</p>
+ <p><b>图连接尺度</b>　构建分割图时，哪些点应该相连？以当前 0.75 米邻域和 0.93 余弦相似度阈值为对照，优先评估成熟开源的自适应邻域方法，检查远处的断裂和近处的粘连。</p>
+ <p>两项分别验证，优先复用近期公开成果和成熟实现。固定描述子与定位流程，在相同异地误收率下比较跨视角重复提取率、中心漂移和独立图对定位成功率。</p>
+
+</dialog>
 <dialog id="dataInfo"><div class="line"><h3>演示使用了哪些数据？</h3></div>
  <p><b>道路点云</b>　路线 08 来自 <a class="link" href="https://www.cvlibs.net/datasets/kitti/" target="_blank" rel="noopener noreferrer">KITTI</a>（Geiger、Lenz 与 Urtasun，2012）和 <a class="link" href="https://www.semantic-kitti.org/dataset.html" target="_blank" rel="noopener noreferrer">SemanticKITTI</a>（Behley 等，2019）。示例对原始扫描做了局部配准、采样与实例分组。预测面和匹配结果由实验生成。</p>
  <p>KITTI 原始数据按 <a class="link" href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 3.0</a> 发布。SemanticKITTI 与本页改编的道路示例数据按 <a class="link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 共享，仅限非商业用途，使用时须保留署名并以相同方式共享。</p>
