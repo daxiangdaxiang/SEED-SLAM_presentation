@@ -38,6 +38,7 @@ function init(canvas,draw,overview=false){
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  if(cam.fitTilt)cam.tilt=cam.fitTilt(w,h);
   const c=Math.cos(cam.angle),s=Math.sin(cam.angle),a=Math.cos(cam.tilt),b=Math.sin(cam.tilt);
   function model(target,scale,cx=w*.5,cy=h*.5){
    const k=scale*cam.zoom;
@@ -63,7 +64,7 @@ function init(canvas,draw,overview=false){
    const [u,v]=[...pointers].find(([i])=>i!==e.pointerId)[1];
    cam.zoom=Math.min(24,Math.max(.35,cam.zoom*Math.hypot(x+dx-u,y+dy-v)/Math.max(1,Math.hypot(x-u,y-v))));
   }else if(drag.pan){cam.x+=dx/canvas.clientWidth;cam.y+=dy/canvas.clientHeight}
-  else{cam.angle+=dx*.008;cam.tilt=Math.min(1.56,Math.max(-1.56,cam.tilt+dy*.008))}
+  else{if(dy)cam.fitTilt=null;cam.angle+=dx*.008;cam.tilt=Math.min(1.56,Math.max(-1.56,cam.tilt+dy*.008))}
   pointers.set(e.pointerId,[e.clientX,e.clientY]);request();
  };
  canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=e=>pointers.delete(e.pointerId);
@@ -416,7 +417,7 @@ function hierarchy(data,canvas){
  }
  const camera=init(canvas,({ctx,model,w,h,d,cam})=>{
   const stack=mode===0,single=region>=0,active=r=>single?r===region:state.active[r];
-  const target=single?[0,0,0]:[60,370,1],height=stack?h*.325:h;
+  const target=single?[0,0,0]:[63,380,1],height=stack?h*.325:h;
   const scale=Math.min(w/(single?86:944),height/((single?77:470)*Math.cos(cam.tilt)+(single?12:45)));
   const proj=i=>model(target,scale,w*.5,stack?h*(.51+(2-i)*.323):h*.51);
   const W=canvas.width,H=canvas.height;
@@ -499,8 +500,15 @@ function hierarchy(data,canvas){
   }
   if(stack)for(const i of [1,2,3])title(ctx,labels[i],36,(3-i)*height+18,'#354c62');
  });
+ // Fit three projected footprints to the available width without stretching geometry.
+ function campusTilt(w,h){
+  const cosine=(h*.325*944/w-45)/470;
+  return Math.acos(Math.max(.24,Math.min(.56,cosine)));
+ }
  function reset(){
-  camera.reset();Object.assign(camera.cam,{angle:region<0?-1.2:-.35,tilt:mode===0?(region<0?1.21:1.28):.65});
+  camera.reset();
+  Object.assign(camera.cam,{angle:region<0?-1.2:-.35,tilt:mode===0?1.28:.65,
+   fitTilt:mode===0&&region<0?campusTilt:null});
   selected=null;caption();
  }
  function change(){selected=null;caption();camera.request()}

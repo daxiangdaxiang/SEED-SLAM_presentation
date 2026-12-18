@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>SEED-SLAM · 多机器人协同定位与建图</title>
-<link rel="stylesheet" href="presentation.css?v=layers1">
+<title>SEED-SLAM · 基于分布式优化的去中心化多机器人 SLAM</title>
+<link rel="stylesheet" href="presentation.css?v=landmarks2">
 </head>
 <body>
 <header>
@@ -21,17 +21,16 @@
 <main>
  <section class="slide" id="overview">
   <div class="intro">
-   <article>
-    <div class="kicker">无语义实例场景图 · 多机器人多级 SLAM</div>
-    <h1>换个视角，<br>认出同一处地标。</h1>
-    <p>墙角和立柱不必先有类别标签，也能成为地标。点云保留表面细节，实例概括局部结构，场景图用相对布局区分相似地点。机器人无需交换原始点云，就能从未知相对位姿开始协同定位。</p>
-    <div class="proposal">
-     <span>前端拟研究的核心贡献</span>
-     <h3>去中心化协同自监督<br>跨视角一致性地标学习</h3>
-     <p>机器人在本地持续学习，用独立核验的机间对应补充彼此未见的视角。我们将检验这种协作能否让机器人在新地点认出更多共同地标，提高定位成功率。</p>
-    </div>
-    <div class="row"><a class="btn" href="campus.html?play=1">观看四机回放</a><a class="link" href="#system">查看系统框架 ›</a></div>
-   </article>
+   <div class="introTitle">
+    <h1><span>基于分布式优化的</span>去中心化<br>多机器人 SLAM</h1>
+   </div>
+   <div class="motivation">
+    <h2>用无语义实例构建场景图</h2>
+    <p>机器人用可重复识别的地标及其空间关系建立跨视角的共同参照，无需交换稠密点云就能协同定位与建图。</p>
+    <p>地标发现不受预设类别限制，机器人仍可借助预训练模型的几何与语义先验，在陌生环境中识别有定位价值的结构。</p>
+    <button class="link" data-dialog="motivationInfo">不预设类别，如何利用语义先验？</button>
+   </div>
+   <div class="row"><a class="btn" href="campus.html?play=1">观看四机回放</a><a class="link" href="#system">查看系统框架 ›</a></div>
    <figure id="atlas">
     <div class="line atlasHead"><div class="switch" id="layerMode" role="group" aria-label="地图层级">
      <button>分层</button><button>点云</button><button>实例</button><button>场景图</button>
@@ -44,8 +43,22 @@
     <figcaption id="layerCaption" aria-live="polite"></figcaption>
    </figure>
   </div>
+  <div class="research">
+   <article>
+    <div class="kicker">系统设计</div>
+    <h2>各自建图，协同优化</h2>
+    <p>每台机器人独立建图，与邻机交换地标的形状描述和本机坐标。系统设计采用分布式位姿图优化，让各机器人利用场景图匹配得到的相对位姿共同校正轨迹，无需中央服务器。</p>
+    <a class="link" href="#system">查看数据与约束如何传递 ›</a>
+   </article>
+   <article>
+    <div class="kicker">前端拟研究的核心贡献</div>
+    <h2><span>去中心化协同自监督</span><span>跨视角一致性地标学习</span></h2>
+    <p>我们计划用独立核验的机间对应，让机器人从彼此的互补视角学习地标表示。关键是检验这种协作能否比单机学习在新地点找回更多正确对应，进而提高相对定位成功率。</p>
+    <a class="link" href="#tests">查看协同学习实验 ›</a>
+   </article>
+  </div>
   <div id="demo" class="guide">
-   <div><h2>从一帧点云到机间定位</h2><button class="link" data-dialog="motivationInfo">为什么不预设物体类别？</button></div>
+   <div><h2>从一帧点云到机间定位</h2><button class="link" data-dialog="layersInfo">了解地图层级 ›</button></div>
    <a href="campus.html?mode=local&step=1"><b>局部实例</b><span>查看四机的实测分割 ›</span></a>
    <a href="#retrieval"><b>寻找重访地点</b><span>查看对端候选图 ›</span></a>
    <a href="#validation"><b>核验机间位姿</b><span>追溯一次闭环 ›</span></a>
@@ -196,10 +209,10 @@
  <p>只用当前帧地标。为排除候选数量的影响，每对图按双向匹配分数排序，再统一截到四种方法中最少的数量，合计各 8,775 对。几何近邻不保证物体身份一致。</p>
 </dialog>
 <dialog id="motivationInfo" aria-labelledby="motivationTitle">
- <div class="line"><h3 id="motivationTitle">哪些结构可以成为地标？</h3></div>
- <p>两台机器人从不同方向经过同一座门廊。即使类别表里没有“门廊”，只要两台机器人的激光雷达都能稳定观测到立柱与墙角的组合，这处结构就有机会帮助它们定位。</p>
- <p>无语义的价值在于解除人工类别对地标发现范围的限制。同时，系统仍然可以利用预训练网络隐含的几何和语义知识，无需刻意排斥有价值的先验。</p>
- <div class="finding"><b><span lang="en">Category-Agnostic Landmark Learning</span>（类别无关的地标学习）</b>这一表述更准确地概括了我们使用 Utonia 等预训练模型的方式。机器人可以利用学到的特征发现地标，匹配时无需双方给出相同的类别标签。</div>
+ <h3 id="motivationTitle">不预设类别，如何利用语义先验？</h3>
+ <p>无语义的价值在于解除人工类别对地标发现范围的限制。系统仍然可以利用预训练模型隐含的几何和语义知识。</p>
+ <p>例如，Utonia 提取的特征可以帮助机器人分辨立柱和墙面的边界。即使两台机器人都叫不出这个结构的名字，仍能利用形状和周围地标的布局进行匹配。</p>
+ <div class="finding"><b>类别无关的地标学习</b>　<span lang="en">Category-Agnostic Landmark Learning</span><p>我们关注一个结构换个视角还能否被认出，它与周围结构的关系是否稳定，以及这些关系能否帮助机器人定位。</p></div>
 </dialog>
 <dialog id="scaleInfo" aria-labelledby="scaleTitle">
  <div class="line"><h3 id="scaleTitle">地标尺度选择 · 对照结果</h3></div>
@@ -253,7 +266,7 @@
  
  <p><b>数据范围</b>　KITTI 和 KITTI-360 以互斥扫描模拟双机，NCLT 使用两次重访，校园来自 A2W 和 go2W。KITTI 00 参与了基础投影训练。17 段回放中的 08 只含负例，与前面道路补全实验选取的图对不同。表中不重复合并连续 NCLT 和校园跨次配对。</p>
 </dialog>
-<script src="campus.js?v=layers1"></script>
+<script src="campus.js?v=landmarks2"></script>
 <script>
 const $ = id => document.getElementById(id);
 // The static export embeds only the selected presentation data.
