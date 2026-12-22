@@ -9,10 +9,10 @@
 </head>
 <body class="replay">
 <header><a class="brand" href="index.html">SEED-SLAM</a>
- <div class="actions small"><a href="index.html#system">系统框架</a><button id="scope">数据说明</button><button id="full">全屏</button></div>
+ <div class="actions small"><a href="frontend.html#system">前端框架</a><button id="scope">数据说明</button><button id="full">全屏</button></div>
 </header>
 <main>
- <div class="line"><h1>校园四机回放</h1>
+ <div class="line"><h1>前端回放 · 校园四机</h1>
   <div class="switch"><button id="global" aria-pressed="true">全程建图</button><button id="inspect" aria-pressed="false">一次定位</button><button id="opt" aria-pressed="false">地图优化</button></div>
  </div>
  <p class="failure" role="status" id="notice">正在读取四机实测记录…</p>
@@ -41,7 +41,7 @@
    </aside>
    <aside class="sidebar" id="history" hidden>
     <h3>历史位姿图优化</h3>
-    <p>用历史激光配准、里程计和 GNSS 调整四条轨迹。另留 18 对测量检查误差。这里单独复跑原有后端，未接入本次地标匹配结果。</p>
+    <p>用历史激光配准、里程计和 GNSS 调整四条轨迹。另留 18 对测量检查误差。本页回放历史优化，最新三维联合结果见<a href="index.html#opt" class="link">完整系统</a>。</p>
     <select id="check" aria-label="选择留出测量"></select>
     <div><div class="small">该对测量的水平残差</div><b id="residual"></b></div>
     <div class="jump"><button class="link" id="initial">优化前</button><button class="link" id="final">优化后</button><button class="link" id="return">查看全图 ›</button></div>
@@ -74,8 +74,8 @@
  <p><b>图对计数</b>　同一对关键帧只计一次。通过历史路径补回的结果只用于回答查询。不同图对可能使用同一地标，数量不能当作独立闭环数或正确定位数。两组零输出在这批窗口也没有可核验的近距参考对。</p>
  <p><b>分步演示</b>　从有直接验证结果的每组中各选一例。画面使用实际点云、掩码、候选、初值与精化位姿，按讲解节奏播放。算法内部耗时不在画面中计时。</p>
  <p><b>地图优化</b>　重放历史四自由度位姿图的求解过程。136 条机间约束参与优化，另留 18 条。水平残差为留出测量与当前图估计的平面位置差，不代表绝对定位误差。画面按相邻求解状态插值，数值采用已完成的更新。</p>
- <p><b>系统边界</b>　这次没有把新闭环送入次模任务分配、双层物体关联和分布式黎曼优化串联复跑。预测补全和协同训练是单独的对照实验。</p>
- <div class="row"><a href="index.html#system" class="link">系统框架 ›</a><a href="index.html#prediction" class="link">预测 ›</a><a href="index.html#tests" class="link">学习 ›</a></div>
+ <p><b>系统边界</b>　本页保留前端独立实验。当前四机通信分配、地标关联与联合优化见<a href="index.html#map" class="link">完整系统回放</a>。预测补全和协同训练是单独的对照实验。</p>
+ <div class="row"><a href="frontend.html#system" class="link">前端框架 ›</a><a href="frontend.html#prediction" class="link">预测 ›</a><a href="frontend.html#tests" class="link">学习 ›</a></div>
 </dialog>
 <script src="campus.js?v=surfaces3"></script>
 <script>
