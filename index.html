@@ -63,15 +63,16 @@ section.chapter{padding-top:54px;margin-top:56px;border-top:1px solid var(--line
  </div>
 </section>
 <section id="exchange" class="chapter">
- <div class="lead"><div><span class="tag">DistAlloc · 分布式通信分配</span><h2>一张图可以验证多处重访</h2></div><p>每台机器人先为每张图广播 128 字节摘要，以跨机摘要的相似度建立候选交换图。一个端点的完整观测一旦发出，持有另一端的机器人就可以验证候选。</p></div>
+ <div class="lead"><div><span class="tag">DistAlloc · 分布式通信分配</span><h2>一张图可以验证多处重访</h2></div><p>每台机器人先共享轻量目录摘要，在本地按预期定位价值和压缩字节成本选择完整图包。默认 DistAlloc 是单轮选择与发送，接收端再执行候选检索和几何验证。</p></div>
  <div class="split"><div class="panel"><h3>共享图数 / 可用图数</h3><div id="bars"></div><p id="allocation"></p></div>
  <div class="panel"><h3>把预算留给有价值的观测</h3><div class="eq">F(S) = ∑<sub>e ∩ S ≠ ∅</sub> w<sub>e</sub></div>
- <p>权重 w 来自两端摘要的相似度。同一候选边只计一次。各机从摘要计算本机配额并独立选图，可能选中同一条边的两个端点。保留论文的按张数分配作为对照，字节版同时考虑每张图的传输成本。成组方案优先发送连续四张图，余量按单张补足。均匀对照只按时间选图。</p>
+ <p>基础权重来自发送前可见的目录边相似度，同一候选边只计一次。各机独立完成图包选择，配额受压缩字节约束。edge-quality 只在固定 20% 回放中改变配额内排序，guarded feedback 是可选的两阶段实验，不属于默认路径。</p>
  <p id="payload" class="caption"></p></div></div>
- <div class="figures"><div class="row sample"><h3>通信与定位的取舍</h3><a href="#map" class="current"></a></div><div class="tablewrap" id="budget"></div><p class="caption">选择表中方案可查看对应轨迹。通信量按一次广播由多机复用估算，包含摘要、编号、时钟、局部运动、当前图和融合图。按张数只限制图数，其余限额按字节计算。全量基线直接广播，省去摘要。网络重传、后端消息另计。</p></div>
+ <div class="panel" style="margin-top:20px"><h3>注册 20% 预算审计</h3><p>生产基线仍是原始 DistAlloc。edge-quality 只改变固定机器人配额内的图包排序，guarded feedback 需要第二轮反馈。</p><div class="tablewrap"><table><thead><tr><th>数据集</th><th>基线独立</th><th>edge-quality 独立</th><th>正确图分量</th></tr></thead><tbody><tr><td>校园</td><td>9 / 49</td><td>10 / 49</td><td>2 → 1</td></tr><tr><td>KITTI-05</td><td>9 / 21</td><td>12 / 21</td><td>1 → 1</td></tr><tr><td>KITTI-360</td><td>0 / 21</td><td>0 / 21</td><td>1 → 1</td></tr><tr><td>NCLT</td><td>16 / 59</td><td>18 / 59</td><td>1 → 1</td></tr></tbody></table></div><p class="caption">该表来自固定 20% supported-verifier 审计。上方交互回放的 distalloc-20 使用网页回放协议，数值不与此表混合。edge-quality 尚未通过多预算和未见轨迹的统一晋级条件。</p></div>
+ <div class="figures"><div class="row sample"><h3>通信与定位的取舍</h3><a href="#map" class="current"></a></div><div class="tablewrap" id="budget"></div><p class="caption">选择表中方案可查看对应轨迹。通信量按目录摘要和完整图包发送统计，完整图包按实际压缩字节计费。网页中的 distalloc-20 是系统回放基线，edge-quality 与 guarded feedback 属于单独审计。全量广播只作为上界对照，网络重传和后端消息另计。</p></div>
 </section>
 <section id="association" class="chapter">
- <div class="lead"><div><span class="tag">DBA · 双层地标关联</span><h2>不同机器人看到的是同一个地标吗？</h2></div><p>同一地标在各机器人本地有独立编号。用 128 维形状描述子的相似性和三维位置的不确定性判断身份，移除标签必须相同的限制。允许地标保持独立。</p></div>
+ <div class="lead"><div><span class="tag">DBA · 双层地标关联</span><h2>不同机器人看到的是同一个地标吗？</h2></div><p>同一地标在各机器人本地有独立编号。DBA 用形状描述子、位置不确定性和图结构判断关联，并允许地标保持独立。当前回放已证明它能组织跨机实例约束，但独立的跨数据集定位增益仍需严格消融验证。</p></div>
  <div class="split"><div class="panel"><h3>检查一个共享地标</h3><div class="row sample" style="margin-top:15px"><select id="object" aria-label="地标序号"></select><a href="#map" id="locate">在地图中定位 ›</a></div>
  <div id="copies" class="tablewrap"></div><p class="caption">表中位置按组内坐标系表达。优化前取各机轨迹推算的观测中心，优化后读取求解器的地标坐标，单位为米。序号仅在本次回放中有效。</p></div>
  <div class="panel"><h3>每轮调整的地标归属</h3><div id="rounds"></div><p id="iterations"></p>
