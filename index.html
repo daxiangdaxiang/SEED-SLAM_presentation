@@ -59,7 +59,7 @@ section.chapter{padding-top:54px;margin-top:56px;border-top:1px solid var(--line
  <p>TerraSeg 分离地面，TokenGraph3D 根据邻近点的几何特征划分实例。每个节点保留轮廓中心、空间协方差和从 Utonia 特征提取的 128 维形状描述子。当前联调采用实测分支，几何补全与协同学习可在前端实验中单独查看。</p>
  <div class="flow"><span>交换选中图</span><i>→</i><span>地标对应</span><i>→</i><span>相对位姿</span></div><p>接收方按形状和空间布局匹配场景图。KISS-Matcher 从地标中心估计相对位姿，Open3D 精化对应，再由时间上分开的观测验证。</p></div>
  <div class="panel"><h3>前端实验与交互回放</h3><p>探索早期各环节的独立实验。旧版四机回放展示前端产生的闭环与历史地图，上方系统视图显示本次联调。</p><div class="links">
- <a href="frontend.html">前端概览</a><a href="campus.html">四机动态回放</a><a href="frontend.html#system">前端框架</a><a href="frontend.html#prediction">几何预测</a><a href="frontend.html#landmarks">实例与描述子</a><a href="frontend.html#retrieval">关键帧检索</a><a href="frontend.html#method">场景图匹配</a><a href="frontend.html#validation">闭环验证</a><a href="frontend.html#results">前端定位结果</a><a href="frontend.html#tests">协同自监督</a></div></div>
+ <a href="frontend.html">前端概览</a><a href="campus.html">四机动态回放</a> <a href="indoor/index.html">室内十机器人回放</a><a href="frontend.html#system">前端框架</a><a href="frontend.html#prediction">几何预测</a><a href="frontend.html#landmarks">实例与描述子</a><a href="frontend.html#retrieval">关键帧检索</a><a href="frontend.html#method">场景图匹配</a><a href="frontend.html#validation">闭环验证</a><a href="frontend.html#results">前端定位结果</a><a href="frontend.html#tests">协同自监督</a></div></div>
  </div>
 </section>
 <section id="exchange" class="chapter">
