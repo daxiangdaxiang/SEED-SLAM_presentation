@@ -15,7 +15,7 @@ header>div,nav,.row,.bar,.legend,footer,.toggle,.tabs,.lead,.datasets,.dots,.leg
 .logo{font-size:21px;font-weight:720;letter-spacing:-.045em;color:#141519}nav{gap:clamp(22px,3.6vw,55px);font-size:14px}nav a{color:#383c41}nav a[aria-current]{color:var(--blue);font-weight:600}.pill{color:white;background:var(--blue);padding:6px 16px;border-radius:30px;font-size:14px}
 h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.22;letter-spacing:-.045em;text-wrap:balance}h1{font-size:clamp(36px,4.35vw,65px);font-weight:660}h2{font-size:clamp(29px,3.35vw,48px)}h3{font-size:23px}.hero{text-align:center;margin:clamp(38px,5vw,74px) auto 34px}.hero p,.lead p,.panel p,.muted,.caption{color:var(--muted)}.hero p{max-width:810px;margin:16px auto 0;font-size:clamp(16px,1.48vw,20px);text-wrap:balance}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:1010px;margin:auto}.steps a{color:#202329;position:relative;text-align:center;padding:14px 4px;border-top:1px solid #cdd4db;font-size:17px;font-weight:600}.steps a:hover{color:var(--blue);text-decoration:none}.steps a:not(:last-child)::after{content:'→';position:absolute;right:-22px;top:16px;font-size:20px;color:#838996;font-weight:400}.steps a:last-child::before{content:'↔';position:absolute;left:-22px;top:16px;font-size:20px;color:#838996;font-weight:400}.steps a:nth-child(3)::after{display:none}.steps small{display:block;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:.01em}
-.stage{background:var(--soft);border-radius:26px;overflow:hidden;margin-top:20px}.bar{padding:20px 26px;flex-wrap:wrap}.datasets{gap:6px;flex-wrap:wrap}.datasets button,.toggle button{font-size:14px;padding:6px 14px;border-radius:22px;white-space:nowrap}.datasets [aria-pressed=true]{background:#202327;color:white}.toggle{background:#e7eaf0;padding:3px;border-radius:24px}.toggle button[aria-pressed=true]{background:white;box-shadow:0 2px 4px #0001;color:#15181d}
+.stage{background:var(--soft);border-radius:26px;overflow:hidden;margin-top:20px}.bar{padding:20px 26px;flex-wrap:wrap}.barTools{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.datasets{gap:6px;flex-wrap:wrap}.datasets button,.toggle button{font-size:14px;padding:6px 14px;border-radius:22px;white-space:nowrap}.datasets [aria-pressed=true]{background:#202327;color:white}.toggle{background:#e7eaf0;padding:3px;border-radius:24px}.toggle button[aria-pressed=true]{background:white;box-shadow:0 2px 4px #0001;color:#15181d}
 select{padding:6px 12px;border-radius:12px;border:1px solid #d6dce4;background:white;font-size:14px}.bar label{font-size:14px;color:var(--muted)}.bar label select{margin-left:10px;color:#16181c}
 .plot{position:relative;isolation:isolate}canvas{display:block;width:100%;height:clamp(360px,48vh,565px);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.tools{position:absolute;right:22px;bottom:8px;display:grid;gap:5px}.tools button{background:#fffe;box-shadow:0 2px 7px #1111;width:36px;height:36px;border-radius:50%;font-size:20px}.tools button:last-child{font-size:15px}
 .legend{gap:16px;flex-wrap:wrap;font-size:13px}.legend span{gap:6px}.dots{height:9px;width:9px;border-radius:50%}.caption{font-size:13px;margin-top:12px;line-height:1.7}.plotHint{margin:0 26px 18px;text-align:center;color:#666e7a;font-size:13px}
@@ -44,7 +44,7 @@ section.chapter{padding-top:54px;margin-top:56px;border-top:1px solid var(--line
 </div>
 <div class="stage" id="map">
  <div class="bar"><div class="datasets" id="datasets" aria-label="数据集"></div>
- <label>前端通信预算<select id="mode"></select></label></div>
+ <div class="barTools"><label>前端通信预算<select id="mode"></select></label><label id="trajectorySourceWrap">校园轨迹<select id="trajectorySource"><option value="archive">完整轨迹 · 与校园回放一致</option><option value="solver">诊断轨迹 · full-100 关键帧</option></select></label></div></div>
  <div class="plot"><canvas id="scene" aria-label="机器人轨迹与三维地标，可拖动旋转与缩放"></canvas>
  <div class="tools"><button aria-label="放大" id="zoomIn">+</button><button aria-label="缩小" id="zoomOut">−</button><button aria-label="恢复视图" id="reset">↺</button></div></div>
  <div class="bar"><div class="legend" id="legend"></div><div class="toggle" id="layer"></div></div>
@@ -72,7 +72,7 @@ section.chapter{padding-top:54px;margin-top:56px;border-top:1px solid var(--line
  <div class="figures"><div class="row sample"><h3>通信与定位的取舍</h3><a href="#map" class="current"></a></div><div class="tablewrap" id="budget"></div><p class="caption">选择表中方案可查看对应轨迹。通信量按目录摘要和完整图包发送统计，完整图包按实际压缩字节计费。网页中的 distalloc-20 是系统回放基线，edge-quality 与 guarded feedback 属于单独审计。全量广播只作为上界对照，网络重传和后端消息另计。</p></div>
 </section>
 <section id="association" class="chapter">
- <div class="lead"><div><span class="tag">DBA · 双层地标关联</span><h2>不同机器人看到的是同一个地标吗？</h2></div><p>同一地标在各机器人本地有独立编号。DBA 用形状描述子、位置不确定性和图结构判断关联，并允许地标保持独立。当前回放已证明它能组织跨机实例约束，但独立的跨数据集定位增益仍需严格消融验证。</p></div>
+ <div class="lead"><div><span class="tag">DBA · 双层地标关联</span><h2>不同机器人看到的是同一个地标吗？</h2></div><p>同一地标在各机器人本地有独立编号。用 128 维形状描述子的相似性和三维位置的不确定性判断身份，移除标签必须相同的限制。允许地标保持独立。</p></div>
  <div class="split"><div class="panel"><h3>检查一个共享地标</h3><div class="row sample" style="margin-top:15px"><select id="object" aria-label="地标序号"></select><a href="#map" id="locate">在地图中定位 ›</a></div>
  <div id="copies" class="tablewrap"></div><p class="caption">表中位置按组内坐标系表达。优化前取各机轨迹推算的观测中心，优化后读取求解器的地标坐标，单位为米。序号仅在本次回放中有效。</p></div>
  <div class="panel"><h3>每轮调整的地标归属</h3><div id="rounds"></div><p id="iterations"></p>
@@ -129,7 +129,28 @@ const table=(id,header,body,selected=-1)=>{
 let selectedPair=null;
 let ds=keys[0],mode=modes[0],layer=0,focus=-1,focusId=-1;
 const row=()=>db[ds][mode];
+let trajectorySource='archive',archiveTracks=null;
+const trajectorySourceWrap=$('trajectorySourceWrap'),trajectorySourceSelect=$('trajectorySource');
+async function loadCampusArchiveTracks(){
+ const response=await fetch('campus.bin');
+ if(!response.ok)throw Error('campus.bin unavailable');
+ const packed=await response.arrayBuffer();
+ const buffer=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const size=new DataView(buffer).getUint32(0,true);
+ const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)));
+ return data.tracks.map(track=>track.map(frame=>frame.slice(1,4)));
+}
+const archiveReady=typeof DecompressionStream!=='undefined'?loadCampusArchiveTracks().then(tracks=>{
+ archiveTracks=tracks;
+ if(ds==='campus'&&trajectorySource==='archive'){update()}
+}).catch(()=>{archiveTracks=null;trajectorySource='solver';trajectorySourceSelect.value='solver'}):Promise.resolve();
 $('mode').innerHTML=$('compare').innerHTML=options(modes,policies);
+trajectorySourceSelect.value=trajectorySource;
+trajectorySourceSelect.onchange=()=>{
+ trajectorySource=trajectorySourceSelect.value;
+ focus=-1;focusId=-1;
+ reset();showLayer(layer);
+};
 function compare(){
  table('bench',['数据集','独立成功 / 参考','近距成功 / 参考','异地误收 / 参考','F1','平移 / 旋转误差','联合 ATE','前端通信量'],keys.map(n=>{
    const {traffic:t,scores:s}=db[n][mode];
@@ -148,11 +169,14 @@ function update(){
  }
  table('pairs',['机器人对','已发布机间闭环','共同地标'],byPair);
  $('datasets').innerHTML=keys.map(n=>pill(n,ds,cases[n])).join('');
+ trajectorySourceWrap.hidden=ds!=='campus';
+ if(ds!=='campus')trajectorySource='solver';
+ trajectorySourceSelect.value=trajectorySource;
  $('mode').value=$('compare').value=mode;
  $('legend').innerHTML=names.map((n,i)=>colorTag(i,n)).join('');
- const stats=[[ratio(s.success,s.distinct),'独立图对定位成功 / 参考'],[F(b.shared),'跨机共享地标'],[mb(t.graph_bytes+t.metadata_bytes),'前端广播量 · 全量的 '+pct(t.fraction)],[s.trajectory[2]?F(s.trajectory[2].ate,3)+' m':'未连通','联合优化后的轨迹误差 ATE']];
+ const stats=[[ratio(s.success,s.distinct),'独立图对定位成功 / 参考'],[F(b.shared),'跨机共享地标'],[mb(t.graph_bytes+t.metadata_bytes),'前端广播量 · 全量的 '+pct(t.fraction)],[s.trajectory[2]?F(s.trajectory[2].ate,3)+' m':'未连通',ds==='campus'?'系统关键帧联合 ATE':'联合优化后的轨迹误差 ATE']];
  $('stats').innerHTML=stats.map(([x,d])=>'<div><b>'+x+'</b><span>'+d+'</span></div>').join('');
- $('scope').textContent=scope[ds]+'。共 '+F(t.available)+' 张可发送图，发布 '+F(s.published)+' 条机间闭环，其中 '+F(s.assessed)+' 条可核验。'+(ds==='campus'?'校园轨迹误差相对历史优化轨迹计算，参考来自留出扫描的图对仅用于闭环评测。':'轨迹误差采用数据集提供的参考位姿。');
+ $('scope').textContent=scope[ds]+'。共 '+F(t.available)+' 张可发送图，发布 '+F(s.published)+' 条机间闭环，其中 '+F(s.assessed)+' 条可核验。'+(ds==='campus'?(useArchiveTrajectory()?'完整轨迹与校园回放共用历史地图，ATE仍对应系统关键帧评估。':'校园轨迹误差相对历史优化轨迹计算，参考来自留出扫描的图对仅用于闭环评测。'):'轨迹误差采用数据集提供的参考位姿。');
  document.querySelectorAll('.current').forEach(a=>a.textContent=cases[ds]+' · '+policies[mode]+' ↗');
  $('bars').innerHTML=names.map((n,i)=>'<div class="rail"><span>'+n+'</span><div><i style="background:'+colors[i]+';width:'+100*t.per_robot[i]/t.capacity[i]+'%"></i></div><b>'+ratio(t.per_robot[i],t.capacity[i])+'</b></div>').join('');
  $('allocation').textContent='共发送 '+ratio(t.sent,t.available)+' 张图。摘要候选中，'+ratio(t.covered,t.candidate_edges)+' 条边至少有一端可用。候选覆盖不保证通过几何验证。';
@@ -163,7 +187,7 @@ function update(){
  }),modes.indexOf(mode));
  $('object').innerHTML=m.examples.length?m.examples.map((r,i)=>'<option value="'+i+'">地标 '+(i+1)+' · '+r.length+' 台机器人</option>').join(''):'<option>无共享地标</option>';
  $('object').disabled=!m.examples.length;
- $('locate').hidden=!m.examples.length||b.components!==1;
+ $('locate').hidden=!m.examples.length||b.components!==1||useArchiveTrajectory();
  copies();
  const max=Math.max(1,...b.epochs.map(x=>x.changes||0));
  $('rounds').innerHTML=b.epochs.map((e,i)=>'<div title="第 '+(i+1)+' 轮">'+(e.rejected?'回退':F(e.changes))+'<i style="height:'+Math.max(2,95*(e.changes||0)/max)+'px"></i>'+(i+1)+'</div>').join('');
@@ -191,9 +215,11 @@ function copies(){
 }
 const cvs=$('scene'),ctx=cvs.getContext('2d');
 let yaw,pitch,zoom,pan,center,bounds,requested=false;
+function useArchiveTrajectory(){return ds==='campus'&&trajectorySource==='archive'&&archiveTracks?.length===4}
+function visualRoutes(){return useArchiveTrajectory()?archiveTracks:row().map.routes[2]}
 function reset(){
  focus=-1;focusId=-1;zoom=1;pan=[0,0];pitch=.85;
- const pts=row().map.routes[2].flat();
+ const pts=visualRoutes().flat();
  const avg=[0,1,2].map(j=>pts.reduce((s,p)=>s+p[j],0)/pts.length);
  let xx=0,yy=0,xy=0;
  for(const [x,y] of pts){xx+=(x-avg[0])**2;yy+=(y-avg[1])**2;xy+=(x-avg[0])*(y-avg[1])}
@@ -208,13 +234,15 @@ function reset(){
 function showLayer(i,pair=null){
  selectedPair=pair;layer=i;
  $('layer').innerHTML=layers.map((t,j)=>pill(j,i,t)).join('');
+ $('layer').hidden=useArchiveTrajectory();
  const {backend:b,map:m}=row();
  const hints=['灰蓝点为共享地标，彩色曲线为优化后的轨迹','圆点表示已广播的关键帧','细线连接闭环两端，已发布 '+F(m.loops.length)+' 条','虚线为初始对齐，灰线为仅位姿图，彩色为联合优化'];
  if(pair){
    const [a,c]=pair;
    hints[2]=row().names[a]+' × '+row().names[c]+' · '+m.loops.filter(([l,u,r])=>l===a&&r===c).length+' 条闭环，点按「机间闭环」恢复全部';
  }
- $('hint').textContent=(b.components===1?hints[i]:'本次回放未连通，各机轨迹按独立尺度分栏展示')+'。拖动旋转，右键平移，滚轮或双指缩放。';
+ const sourceHint=useArchiveTrajectory()?'完整校园轨迹与“校园回放”使用同一份历史地图数据，包含全部初期轨迹。':'系统 full-100 关键帧轨迹，供检查联合优化结果。';
+ $('hint').textContent=sourceHint+' '+(useArchiveTrajectory()?hints[0]:(b.components===1?hints[i]:'本次回放未连通，各机轨迹按独立尺度分栏展示'))+'。拖动旋转，右键平移，滚轮或双指缩放。';
  draw();
 }
 function draw(){
@@ -225,7 +253,8 @@ function paint(){
  const w=cvs.clientWidth,h=cvs.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
  if(!w||!h)return;
  cvs.width=Math.round(w*d);cvs.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);
- const {map:m,names,backend:b}=row(),routes=m.routes[2],linked=b.components===1;
+ const {map:m,names,backend:b}=row(),archive=useArchiveTrajectory(),routes=visualRoutes(),solverRoutes=m.routes[2],linked=archive||b.components===1;
+ const routeBreaks=archive?routes.map(()=>[]):m.breaks;
  ctx.lineCap=ctx.lineJoin='round';ctx.font='12px system-ui';
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const scale=zoom*.84*Math.min(w/Math.max(1,bounds[0]),h/Math.max(1,bounds[1]*.8+bounds[2]*.6));
@@ -234,9 +263,9 @@ function paint(){
  function line(ps,c,width,alpha=1){ctx.strokeStyle=c;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.globalAlpha=1}
  function dot([x,y],r,c,outline=false){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();if(outline){ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke()}}
  if(linked){
-   if(layer===0){
+   if(layer===0&&!archive){
      for(const l of m.landmarks){const p=project(l);dot(p,l[3].length>2?2:1.4,'#4c70896e')}
-   }else if(layer===2){
+   }else if(layer===2&&!archive){
      const opacity=Math.max(.04,Math.min(.45,14/Math.sqrt(m.loops.length+1)));
      for(const [a,u,b,v] of m.loops)if(!selectedPair||selectedPair[0]===a&&selectedPair[1]===b)line([project(routes[a][u]),project(routes[b][v])],'#5f7c96',.7,opacity);
    }
@@ -255,13 +284,13 @@ function paint(){
      ctx.fillStyle=colors[i];ctx.fillText(names[i],x+18,y+18);
    }
    function path(ps,...style){
-     const splits=[0,...m.breaks[i],ps.length];
+     const splits=[0,...routeBreaks[i],ps.length];
      for(let j=1;j<splits.length;j++)line(ps.slice(splits[j-1],splits[j]),...style)
    }
-   if(layer===3){ctx.setLineDash([4,5]);path(m.routes[0][i].map(to),'#687481',2);ctx.setLineDash([]);path(m.routes[1][i].map(to),'#b1b7c0',5)}
+   if(layer===3&&!archive){ctx.setLineDash([4,5]);path(solverRoutes[i].map(to),'#687481',2);ctx.setLineDash([]);path(m.routes[1][i].map(to),'#b1b7c0',5)}
    const points=pts.map(to);
-   path(points,colors[i],layer===1?1.7:2.8,layer===1 ? .46 : .93);
-   if(layer===1)for(const j of m.tx[i])dot(points[j],3.8,colors[i],true);
+   path(points,colors[i],archive?3.2:(layer===1?1.7:2.8),archive?.95:(layer===1 ? .46 : .93));
+   if(layer===1&&!archive)for(const j of m.tx[i])if(points[j])dot(points[j],3.8,colors[i],true);
    dot(points[points.length-1],5.5,colors[i],true);
    if(m.breaks[i].at(-1)===points.length-1){
      const [x,y]=points.at(-1);
