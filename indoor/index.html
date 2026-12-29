@@ -47,7 +47,7 @@
     @media(max-width:900px){main{grid-template-columns:270px 1fr}aside{padding:8px}#hud{display:none}#scene-legend{max-width:calc(100% - 28px)}}
   </style>
 </head>
-<body>
+<body class="paper-theme">
 <div id="app">
   <header>
     <div class="brand"><a href="category_agnostic.html" style="color:inherit;text-decoration:none"><b>SEED-SLAM · 室内十机器人回放</b></a><span>Faster-LIO 轨迹 · 在线建图 · 分布式对象 PGO</span><span class="build">indoor / second</span></div>
@@ -55,13 +55,13 @@
   </header>
   <main>
     <aside>
-      <div class="tabs"><button id="tab-map" class="tab active">Mapping</button><button id="tab-online" class="tab">Online backend</button><button id="tab-pgo" class="tab">Offline PGO</button></div>
+      <div class="tabs"><button id="tab-map" class="tab active">建图</button><button id="tab-online" class="tab">在线后端</button><button id="tab-pgo" class="tab">离线优化</button></div>
       <section class="section">
         <h3>室内验证范围</h3>
-        <p class="note">本页回放 Indoor-10-Robots 的 second 序列，展示十机器人 LiDAR 建图、完整轨迹、在线触发、对象位姿图优化，以及同一关键帧上的类别无关实例层。彩色小点是由局部几何结构提取的实例中心，语义物体和 AprilTag 仅作为独立的后端参考层，不参与类别无关层的显示结论。</p>
+        <p class="note">本页回放 Indoor-10-Robots 的 second 序列，展示十机器人 LiDAR 建图、轨迹、在线触发、对象位姿图优化，以及同一关键帧上的类别无关实例表面层。类别无关层使用原始 LiDAR、Faster-LIO、TokenGraph3D/Utonia 冻结编码器和实例描述子审计。它目前是前端审计，不冒充已经完成 PaSCo、跨机器人场景图检索、DBA/DRAN++ 的完整 Indoor 端到端运行。</p>
       </section>
       <section class="section">
-        <h3>Production backend</h3>
+        <h3>后端状态</h3>
         <div class="stats">
           <div class="stat"><b id="backend-version">–</b><span>solver configuration</span></div>
           <div class="stat"><b id="backend-payload">–</b><span>wire payload</span></div>
@@ -71,7 +71,7 @@
         <p id="backend-note" class="note">Loading validated backend metadata…</p>
       </section>
       <section class="section">
-        <h3 id="play-title">Dataset time</h3>
+        <h3 id="play-title">数据时间</h3>
         <div class="playrow"><button id="play" class="primary">▶ Play</button><select id="speed"></select></div>
         <input id="timeline" class="slider" type="range" min="0" max="1" step=".02" value="0" />
         <div class="timelabel"><span id="time-now">00:00.0</span><span id="time-end">00:00.0</span></div>
@@ -86,11 +86,11 @@
         <label class="check"><input id="show-models" type="checkbox" checked>稳定物体模型点</label>
         <label class="check"><input id="show-boxes" type="checkbox" checked>物体三维框与标签</label>
         <label class="check"><input id="show-tags" type="checkbox" checked>AprilTag 位姿与坐标轴</label>
-        <label class="check"><input id="show-category-agnostic" type="checkbox" checked>类别无关实例中心</label>
+        <label class="check"><input id="show-category-agnostic" type="checkbox" checked>类别无关实例表面与中心</label>
         <div class="row"><label>类别无关窗口</label><select id="category-window"><option value="0">窗口 1 · 近端</option><option value="1">窗口 2 · 远端</option></select></div>
-        <div class="row"><label>Point colour</label><select id="colour-mode"><option value="0">Robot</option><option value="1">Height</option><option value="2">Intensity</option></select></div>
-        <div class="row"><label>Noise filter</label><select id="noise-filter"><option value="off">Off (all returns)</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="strong" selected>Strong</option><option value="presentation">Presentation</option></select></div>
-        <div class="row"><label>Point size</label><input id="point-size" class="slider" type="range" min="1" max="5" step=".25" value="2"></div>
+        <div class="row"><label>点云颜色</label><select id="colour-mode"><option value="0">机器人</option><option value="1">高度</option><option value="2">强度</option></select></div>
+        <div class="row"><label>噪声过滤</label><select id="noise-filter"><option value="off">关闭</option><option value="light">轻度</option><option value="balanced">平衡</option><option value="strong" selected>较强</option><option value="presentation">展示</option></select></div>
+        <div class="row"><label>点大小</label><input id="point-size" class="slider" type="range" min="1" max="5" step=".25" value="2"></div>
       </section>
       <section id="pgo-layers" class="section hidden">
         <h3>PGO graph layers</h3>
@@ -138,16 +138,16 @@
         <p class="note">Small robot-coloured points are local copies O(r,k); larger category-coloured points are public consensus objects. Faint spokes show each copy's consensus constraint. Each committed update is animated for eight dataset seconds from its pre-solve state to its post-solve state; between updates, a faint causal continuation grows from the latest optimized keyframe instead of freezing. Copy spread magnification is visual only; the RMS remains metric. Only causally available nodes and factors are optimized. The table follows the same 54 copies from the first globally solvable prefix. Fixed cohorts are held-out diagnostics only and never affect commit selection. Moving 0.8× TSDF/parametric triangle meshes are driven by causal timestamps; their approximate LiDAR anchor is visualization-only.</p>
       </section>
       <section id="robot-section" class="section">
-        <h3>Robot trajectories</h3><div id="robot-grid" class="robotgrid"></div>
+        <h3>机器人轨迹</h3><div id="robot-grid" class="robotgrid"></div>
       </section>
       <section class="section">
-        <h3>Camera and overlay</h3><div class="buttons"><button id="view-3d">3-D</button><button id="view-top">Top</button><button id="view-side">Side</button></div>
-        <label class="check"><input id="show-legend" type="checkbox" checked>Show scene legend</label>
-        <label class="check"><input id="paper-theme" type="checkbox">Pure-white paper background</label>
-        <p class="note">Left drag: orbit · right drag: pan · wheel: zoom. The camera never auto-fits during playback.</p>
+        <h3>视角与图例</h3><div class="buttons"><button id="view-3d">三维</button><button id="view-top">俯视</button><button id="view-side">侧视</button></div>
+        <label class="check"><input id="show-legend" type="checkbox" checked>显示图例</label>
+        <label class="check"><input id="paper-theme" type="checkbox" checked>白色论文风格</label>
+        <p class="note">左键旋转，右键平移，滚轮缩放。回放过程中相机不会自动跳转。</p>
       </section>
       <section class="section">
-        <h3>Live statistics</h3>
+        <h3>实时统计</h3>
         <div class="stats">
           <div class="stat"><b id="stat-fps">–</b><span>render FPS</span></div>
           <div class="stat"><b id="stat-main">0</b><span id="stat-main-label">visible map points</span></div>
@@ -159,7 +159,7 @@
     </aside>
     <div id="stage">
       <canvas id="gl"></canvas><div id="labels"></div>
-      <div id="scene-legend"><b>Scene legend</b><div class="scene-key"><i class="legend-line estimated"></i><span>Estimate: translucent robot-coloured solid</span></div><div class="scene-key online-only"><i class="legend-line causal"></i><span>Online causal continuation: fainter colour</span></div><div class="scene-key backend-only"><i class="legend-line reference"></i><span>GT / pseudo-GT: grey solid</span></div><div class="scene-key"><i class="legend-robot"></i><span>0.8× TSDF / parametric robot mesh</span></div><div class="scene-key"><i class="legend-copy"></i><span>类别无关实例中心 · 按机器人着色</span></div><div class="scene-key backend-only"><i class="legend-public"></i><span>Public consensus object</span></div><div class="scene-key backend-only"><i class="legend-copy"></i><span>Robot-local object copy</span></div><div class="scene-key backend-only"><i class="legend-link"></i><span>Copy-to-consensus constraint</span></div></div>
+      <div id="scene-legend"><b>图例</b><div class="scene-key"><i class="legend-line estimated"></i><span>估计轨迹与地图</span></div><div class="scene-key online-only"><i class="legend-line causal"></i><span>在线因果延续</span></div><div class="scene-key backend-only"><i class="legend-line reference"></i><span>参考轨迹 / 伪真值</span></div><div class="scene-key"><i class="legend-robot"></i><span>机器人模型</span></div><div class="scene-key"><i class="legend-copy"></i><span>类别无关实例表面与中心</span></div><div class="scene-key backend-only"><i class="legend-public"></i><span>公共对象状态</span></div><div class="scene-key backend-only"><i class="legend-copy"></i><span>机器人局部对象副本</span></div><div class="scene-key backend-only"><i class="legend-link"></i><span>副本到公共对象的约束</span></div></div>
       <div id="hud">Global frame · metres · fixed camera scale</div>
     </div>
   </main>
@@ -242,10 +242,16 @@ function buildCategoryAgnosticBuffer(){
     for(const inst of (row.instances||[])){
       const p=inst.center_world;
       if(!Array.isArray(p)||p.length<3)continue;
-      pos.push(p[0],p[1],p[2]); time.push(-1); col.push(...c); size.push(8.5);
+      const surface=Array.isArray(inst.surface_points_world)?inst.surface_points_world:[];
+      for(const q of surface){
+        if(!Array.isArray(q)||q.length<3)continue;
+        pos.push(q[0],q[1],q[2]); time.push(-1); col.push(...c); size.push(2.4);
+      }
+      // Mark the fitted instance centre separately from its segmented surface.
+      pos.push(p[0],p[1],p[2]); time.push(-1); col.push(1,.72,.08); size.push(8.5);
     }
   }
-  state.categoryAgnosticStats={window:wi+1,robots:(window.robots||[]).length,instances:time.length};
+  state.categoryAgnosticStats={window:wi+1,robots:(window.robots||[]).length,instances:(window.robots||[]).reduce((n,r)=>n+(r.instances||[]).length,0),points:time.length};
   state.buffers.categoryAgnostic=makeSolid(pos,time,col,size);
 }
 function buildMapBuffers(){
@@ -285,7 +291,7 @@ function mapDraw(vp){
   if(state.layers.robots){drawRobotMeshesAtTime(vp,state.time);drawLines(state.buffers.headings,vp,1)}
   if(state.layers.models)drawSolid(state.buffers.semanticModels,vp,state.time);if(state.layers.boxes)drawLines(state.buffers.semanticBoxes,vp,state.time,gl.LINES,1);if(state.layers.tags){drawSolid(state.buffers.apriltagPoints,vp,state.time);drawLines(state.buffers.apriltagAxes,vp,state.time,gl.LINES,1)}
   if(state.layers.categoryAgnostic)drawSolid(state.buffers.categoryAgnostic,vp,1e9);
-  const eligible=upperBound(state.pointFields[3],state.time);$("stat-main").textContent=state.supportPrefix[eligible].toLocaleString();$("stat-secondary").textContent=`${state.mapActiveRobots||0} / 10`;const so=state.map.semantic_objects.filter(o=>o.visible_from_time_s<=state.time).length,ta=state.map.apriltag_objects.filter(o=>o.visible_from_time_s<=state.time).length;$("stat-objects").textContent=`${so+ta} / 15`;if(state.categoryAgnosticStats&&state.layers.categoryAgnostic)$("info").textContent=`类别无关实例层 · 窗口 ${state.categoryAgnosticStats.window} · ${state.categoryAgnosticStats.robots} 机器人 · ${state.categoryAgnosticStats.instances} 个实例中心。它与 LiDAR 地图共用回放坐标，但不读取语义类别。`;
+  const eligible=upperBound(state.pointFields[3],state.time);$("stat-main").textContent=state.supportPrefix[eligible].toLocaleString();$("stat-secondary").textContent=`${state.mapActiveRobots||0} / 10`;const so=state.map.semantic_objects.filter(o=>o.visible_from_time_s<=state.time).length,ta=state.map.apriltag_objects.filter(o=>o.visible_from_time_s<=state.time).length;$("stat-objects").textContent=`${so+ta} / 15`;if(state.categoryAgnosticStats&&state.layers.categoryAgnostic)$("info").textContent=`类别无关实例层 · 窗口 ${state.categoryAgnosticStats.window} · ${state.categoryAgnosticStats.robots} 机器人 · ${state.categoryAgnosticStats.instances} 个实例 · ${state.categoryAgnosticStats.points.toLocaleString()} 个表面样本。橙色点为几何中心。`;
 }
 function onlineFrame(t){const a=state.online.timeline;if(!a.length||t<state.onlineTimes[0])return null;return a[Math.min(upperBound(state.onlineTimes,t)-1,a.length-1)]}
 function latestOnlineEvaluation(t){const rows=state.online.committed_online_updates||[];let answer=null;for(const row of rows)if(row.time_s<=t)answer=row;return answer}
@@ -398,7 +404,7 @@ function wire(){
 }
 function benchmark(mode,frames=120){const saved={mode:state.mode,time:state.time,pgo:state.pgoProgress};setMode(mode);resize();gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);const vp=cameraVP(),start=performance.now();for(let i=0;i<frames;i++){if(mode==="map")state.time=state.map.duration_s*(i+1)/frames;else state.pgoProgress=state.pgo.backend.rounds*(i+1)/frames;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);mode==="map"?mapDraw(vp):pgoDraw(vp);gl.finish()}const fps=frames*1000/(performance.now()-start);setMode(saved.mode);state.time=saved.time;state.pgoProgress=saved.pgo;state.mapDynamicStamp="";state.pgoDynamicStamp="";$("stat-fps").textContent=fps.toFixed(1);return fps}
 function updateBackendPanel(g,o){const b=g?.backend||{},rows=Object.values(o?.online_solver_evaluations||{})[0]||[],onlineTime=rows.reduce((s,r)=>s+Number(r.wall_time_s||0),0),onlineComm=rows.reduce((s,r)=>s+Number(r.communication?.total_logical_mb??r.cumulative_communication_mb??0),0),bytes=Number(b.bytes_per_pose||56);$("backend-version").textContent="Native DirectEdgeDual";$("backend-payload").textContent=`${bytes} B pose`;$("backend-offline").textContent=`${Number(b.total_wall_time_s||0).toFixed(2)} s / ${Number(b.total_communication_mb||0).toFixed(3)} MiB`;$("backend-online").textContent=`${onlineTime.toFixed(2)} s / ${onlineComm.toFixed(3)} MiB`;$("backend-note").textContent="Validated augmented-Lagrangian object-copy consensus with Schur-complement local solves. Regular communication contains only separator and associated object SE(3) poses (xyz + normalized xyzw); auxiliary vectors, matrices and dual states are not transmitted."}
-function initialise(m,p,g,o,r,cad,categoryReport){const params=new URLSearchParams(location.search),requestedNoise=params.get("noise");state.legendVisible=params.get("legend")!=="0";$("show-legend").checked=state.legendVisible;state.map=m;state.pgo=g;state.online=o;state.reference=r;state.robotCad=cad;state.categoryReport=categoryReport;updateBackendPanel(g,o);state.pointFields=decodePoints(p,m);if(requestedNoise!==null&&noiseProfiles[requestedNoise])state.noiseLevel=requestedNoise;$("noise-filter").value=state.noiseLevel;applyNoiseProfile(state.noiseLevel);state.robotEnabled=m.robots.map(()=>true);buildRobotMeshBuffers();buildMapBuffers();buildPgoBuffers();buildOnlineBuffers();buildReferenceBuffers();const grid=$("robot-grid");m.robots.forEach((r,i)=>{const l=document.createElement("label");l.className="check";l.innerHTML=`<input type="checkbox" checked><span class="swatch" style="background:${r.color}"></span>${r.name}`;l.querySelector("input").onchange=e=>{state.robotEnabled[i]=e.target.checked;state.mapDynamicStamp="";state.onlineDynamicStamp="";state.onlineSolutionStamp="";state.pgoDynamicStamp=""};grid.appendChild(l)});wire();const savedPaper=localStorage.getItem("seed-slam-paper-theme")==="1";setPaperTheme(params.get("paper")==="1"||(params.get("paper")!=="0"&&savedPaper));if(params.get("reference")==="1"){state.onlineLayers.reference=true;state.pgoLayers.reference=true;$("online-reference").checked=true;$("pgo-reference").checked=true}setMode("map");const audit=params.get("audit");if(audit){const [mode,value]=audit.split(":");if(mode==="pgo"){setMode("pgo");state.pgoProgress=clamp(Number(value)||0,0,g.backend.rounds+.999);$("timeline").value=state.pgoProgress;$("time-now").textContent=state.pgoProgress.toFixed(1)}else if(mode==="online"){setMode("online");state.onlineProgress=clamp(Number(value)||0,0,onlineDisplayEnd());$("timeline").value=state.onlineProgress;$("time-now").textContent=formatTime(state.onlineProgress)}else{state.time=clamp(Number(value)||0,0,m.duration_s);$("timeline").value=state.time;$("time-now").textContent=formatTime(state.time)}}const view=params.get("view"),colour=params.get("colour");if(view==="top")Object.assign(state.camera,{yaw:-Math.PI/2,pitch:1.54,distance:36,target:[0,0,0]});if(view==="side")Object.assign(state.camera,{yaw:-Math.PI/2,pitch:.08,distance:36,target:[0,0,1.2]});if({robot:0,height:1,intensity:2}[colour]!==undefined)$("colour-mode").value={robot:0,height:1,intensity:2}[colour];const focus=params.get("focus"),focusIndex=m.robots.findIndex(x=>x.name===focus);if(focusIndex>=0&&state.mode!=="pgo"){const t=state.mode==="online"?Math.min(state.onlineProgress,state.online.time.duration_s):state.time,q=interpRobot(m.robots[focusIndex],t);if(q)Object.assign(state.camera,{yaw:-.82,pitch:.42,distance:clamp(Number(params.get("distance"))||3.5,1.5,20),target:q.p})}if(params.get("panel")==="metrics"){const target=state.mode==="online"?$("online-chart"):$("chart");document.querySelector("aside").scrollTop=Math.max(0,target.offsetTop-145)}const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),benchmarkMode=params.get("benchmark");let benchmarkText="";if(benchmarkMode==="map"||benchmarkMode==="pgo")benchmarkText=` · ${benchmark(benchmarkMode).toFixed(1)} forced-sync FPS`;$("status").textContent=`Ready v39 · ${m.point_binary.count.toLocaleString()} source points · ${g.graph.counts.nodes} PGO nodes · ${o.stages.length} causal triggers · ${renderer}${benchmarkText}`;$("status").className="ok";render(performance.now())}
+function initialise(m,p,g,o,r,cad,categoryReport){const params=new URLSearchParams(location.search),requestedNoise=params.get("noise");state.legendVisible=params.get("legend")!=="0";$("show-legend").checked=state.legendVisible;state.map=m;state.pgo=g;state.online=o;state.reference=r;state.robotCad=cad;state.categoryReport=categoryReport;updateBackendPanel(g,o);state.pointFields=decodePoints(p,m);if(requestedNoise!==null&&noiseProfiles[requestedNoise])state.noiseLevel=requestedNoise;$("noise-filter").value=state.noiseLevel;applyNoiseProfile(state.noiseLevel);state.robotEnabled=m.robots.map(()=>true);buildRobotMeshBuffers();buildMapBuffers();buildPgoBuffers();buildOnlineBuffers();buildReferenceBuffers();const grid=$("robot-grid");m.robots.forEach((r,i)=>{const l=document.createElement("label");l.className="check";l.innerHTML=`<input type="checkbox" checked><span class="swatch" style="background:${r.color}"></span>${r.name}`;l.querySelector("input").onchange=e=>{state.robotEnabled[i]=e.target.checked;state.mapDynamicStamp="";state.onlineDynamicStamp="";state.onlineSolutionStamp="";state.pgoDynamicStamp=""};grid.appendChild(l)});wire();setPaperTheme(params.get("paper")!=="0");if(params.get("reference")==="1"){state.onlineLayers.reference=true;state.pgoLayers.reference=true;$("online-reference").checked=true;$("pgo-reference").checked=true}setMode("map");const audit=params.get("audit");if(audit){const [mode,value]=audit.split(":");if(mode==="pgo"){setMode("pgo");state.pgoProgress=clamp(Number(value)||0,0,g.backend.rounds+.999);$("timeline").value=state.pgoProgress;$("time-now").textContent=state.pgoProgress.toFixed(1)}else if(mode==="online"){setMode("online");state.onlineProgress=clamp(Number(value)||0,0,onlineDisplayEnd());$("timeline").value=state.onlineProgress;$("time-now").textContent=formatTime(state.onlineProgress)}else{state.time=clamp(Number(value)||0,0,m.duration_s);$("timeline").value=state.time;$("time-now").textContent=formatTime(state.time)}}const view=params.get("view"),colour=params.get("colour");if(view==="top")Object.assign(state.camera,{yaw:-Math.PI/2,pitch:1.54,distance:36,target:[0,0,0]});if(view==="side")Object.assign(state.camera,{yaw:-Math.PI/2,pitch:.08,distance:36,target:[0,0,1.2]});if({robot:0,height:1,intensity:2}[colour]!==undefined)$("colour-mode").value={robot:0,height:1,intensity:2}[colour];const focus=params.get("focus"),focusIndex=m.robots.findIndex(x=>x.name===focus);if(focusIndex>=0&&state.mode!=="pgo"){const t=state.mode==="online"?Math.min(state.onlineProgress,state.online.time.duration_s):state.time,q=interpRobot(m.robots[focusIndex],t);if(q)Object.assign(state.camera,{yaw:-.82,pitch:.42,distance:clamp(Number(params.get("distance"))||3.5,1.5,20),target:q.p})}if(params.get("panel")==="metrics"){const target=state.mode==="online"?$("online-chart"):$("chart");document.querySelector("aside").scrollTop=Math.max(0,target.offsetTop-145)}const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),benchmarkMode=params.get("benchmark");let benchmarkText="";if(benchmarkMode==="map"||benchmarkMode==="pgo")benchmarkText=` · ${benchmark(benchmarkMode).toFixed(1)} forced-sync FPS`;$("status").textContent=`Ready v39 · ${m.point_binary.count.toLocaleString()} source points · ${g.graph.counts.nodes} PGO nodes · ${o.stages.length} causal triggers · ${renderer}${benchmarkText}`;$("status").className="ok";render(performance.now())}
 function syncText(url){const x=new XMLHttpRequest();x.open("GET",url,false);x.send();if(x.status<200||x.status>=300)throw new Error(`${url}: HTTP ${x.status}`);return x.responseText}
 function syncBinary(url){const x=new XMLHttpRequest();x.open("GET",url,false);x.overrideMimeType("text/plain; charset=x-user-defined");x.send();if(x.status<200||x.status>=300)throw new Error(`${url}: HTTP ${x.status}`);const s=x.responseText,a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&255;return a.buffer}
 async function boot(){if(location.protocol==="file:")throw new Error("Serve this directory over HTTP; file:// cannot load binary GPU buffers.");const v="v39-20260804";if(new URLSearchParams(location.search).has("audit")){initialise(JSON.parse(syncText(`./viewer_data.json?${v}`)),syncBinary(`./points.bin?${v}`),JSON.parse(syncText(`./distributed_pgo_playback.json?${v}`)),JSON.parse(syncText(`./online_replay.json?${v}`)),JSON.parse(syncText(`./reference_trajectories.json?${v}`)),JSON.parse(syncText(`./robot_cad_models.json?${v}`)),JSON.parse(syncText(`./category_agnostic_report.json?${v}`)));return}const fresh={cache:"no-store"},[m,p,g,o,r,cad,categoryReport]=await Promise.all([fetch(`./viewer_data.json?${v}`,fresh).then(r=>r.json()),fetch(`./points.bin?${v}`,fresh).then(r=>r.arrayBuffer()),fetch(`./distributed_pgo_playback.json?${v}`,fresh).then(r=>r.json()),fetch(`./online_replay.json?${v}`,fresh).then(r=>r.json()),fetch(`./reference_trajectories.json?${v}`,fresh).then(r=>r.json()),fetch(`./robot_cad_models.json?${v}`,fresh).then(r=>r.json()),fetch(`./category_agnostic_report.json?${v}`,fresh).then(r=>r.json())]);initialise(m,p,g,o,r,cad,categoryReport)}
