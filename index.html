@@ -83,8 +83,9 @@ section.chapter{padding-top:54px;margin-top:56px;border-top:1px solid var(--line
  <details><summary>哪些机器人建立了联系</summary><div id="pairs" class="tablewrap"></div><p class="caption">一条闭环连接两个关键帧，一组共享地标连接两台或更多机器人的本地轨迹。多机地标会计入所有参与的机器人对。点击机器人对查看对应闭环。</p></details>
 </section>
 <section id="opt" class="chapter">
+ <p class="outdoor-entry" style="margin:0 0 18px"><a href="outdoor_1230_dba.html">查看 Outdoor_1230 四机 DBA/DRAN++ 轨迹、地图和相对位姿结果 →</a></p>
  <div class="lead"><div><span class="tag">DRAN++ · 分布式黎曼优化</span><h2>轨迹与地标一起校正</h2></div><p>每台机器人维护自己的六自由度轨迹和三维地标中心。各机通过边界变量交换更新，优化后的状态再反馈给 DBA。没有稳定朝向的地标只估计位置。</p></div>
- <div class="panel"><div class="row sample"><h3>同一批关键帧的轨迹误差</h3><a class="current" href="#map"></a></div><div id="trajectory" class="tablewrap"></div><p class="caption" id="backend"></p></div>
+ <div class="panel"><div class="row sample"><h3>同一批关键帧的轨迹误差</h3><a href="outdoor_1230_dba.html">Outdoor_1230 · DBA/DRAN++ 四机结果 ›</a><a class="current" href="#map"></a></div><div id="trajectory" class="tablewrap"></div><p class="caption" id="backend"></p></div>
  <details><summary>从闭环到六自由度位姿与三维地标</summary><p>每台机器人从本地里程计出发。通过闭环推导机器人坐标系间的变换，优先沿有效闭环多的机器人对传播初值。每个连通分量固定一个参考位姿。</p>
  <div class="eq">Tᵢ ∈ SE(3)　·　pₖ ∈ ℝ³</div><p>里程计与机间闭环约束相邻或重访位姿的相对变换 Tᵢ⁻¹Tⱼ。地标观测约束本机坐标中的中心 Tᵢ⁻¹pₖ。求解器按各项的协方差加权，限制同帧相关观测的总权重。共享地标在各机保留本地副本，每次下层求解执行 20 轮消息交换与更新。</p></details>
 </section>
